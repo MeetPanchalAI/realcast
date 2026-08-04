@@ -1,0 +1,27 @@
+# Data and artefacts — never in git. The cache is reproducible; microdata is
+# often licensed and always large.
+data/
+outputs/
+exports/
+logs/
+*.zip
+*.gz
+*.dta
+*.sav
+*.parquet
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,79 @@
+# =============================================================================
+#  Brazil. Reviewed against the source APIs on 2026-08-04.
+#
+#  Every series here is NOMINAL and in BRL. The pipeline deflates by the CPI
+#  itself so that GDP and survey income share one price basis.
+#
+#  Deliberately NOT used: IMF/IFS/Q.BR.NGDP_R_SA_XDC. That is IBGE's *real* GDP,
+#  deflated by the GDP deflator — a different basket from the CPI. Bridging it
+#  against a CPI-deflated survey would fit the wedge between two price indices
+#  and report it as economics. `realcast.guards.assert_not_producer_real`
+#  rejects it on the "Real," in its series name.
+# =============================================================================
+iso3: BRA
+iso2: BR
+name: Brazil
+currency: BRL
+
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.BR.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions          # verified: 2025Q1 = 3,109,085 -> BRL 3.11tn/quarter
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics (IBGE via IMF)
+  source_url: https://db.nomics.world/IMF/IFS/Q.BR.NGDP_SA_XDC
+  notes: >-
+    Gross Domestic Product, Nominal, Seasonally Adjusted, Domestic Currency.
+    Re-deseasonalised after CPI division, because the CPI is not itself adjusted.
+
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank World Development Indicators
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN?locations=BR
+  notes: >-
+    GDP at current prices, local currency. Sets level and trend; the quarterly
+    series only supplies within-year shape. Note .CN not .CD — .CD is USD.
+
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  source_name: World Bank World Development Indicators
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BR
+
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.BR.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF IFS — Consumer Price Index, All items
+  source_url: https://db.nomics.world/IMF/IFS/M.BR.PCPI_IX
+  notes: >-
+    Monthly, 1979-12 onward. Monthly is required: annual CPI cannot supply the
+    within-year shape the quarterly and daily series need. Rebased in-run to the
+    fleet-wide base period so every country is on one basis.
+
+# Channel 4: no monthly nominal wage series in BRL was found in the aggregators
+# checked. Recorded as absent rather than substituting a unit-labour-cost index,
+# which is not a wage. `realcast status` reports this as "none published".
+wage_monthly: null
+
+# Channel 3: PNAD Contínua carries quarter-of-interview and household income, and
+# is open microdata — but it is ~11 GB across its quarters, so it belongs in a
+# dedicated backfill rather than a first commit. Left empty deliberately: an
+# unverified survey block would fail at parse time on the first scheduled run.
+surveys: []
+
+reviewed_by: initial commit
+reviewed_on: "2026-08-04"
