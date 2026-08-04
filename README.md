@@ -241,6 +241,14 @@ wage channels.
 
 ---
 
+## Licence
+
+No licence file yet, which in practice means **all rights reserved** — the code is
+public to read, but not yet licensed for reuse or redistribution. If you want to
+use it, open an issue and ask.
+
+---
+
 ## Layout
 
 ```
