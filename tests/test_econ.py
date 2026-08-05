@@ -86,6 +86,34 @@ class TestDeflator:
         with pytest.raises(ValueError, match="does not cover"):
             deflator.deflate_flow(nominal, "Q")
 
+    def test_record_before_cpi_coverage_is_refused_not_backfilled(self, cpi):
+        """The bug this pins: a record predating the CPI must not be deflated by a
+        back-filled price level.
+
+        Back-filling books every year of intervening inflation as zero and returns a
+        number with an entirely plausible magnitude. It also makes the downstream
+        finiteness check dead code, since bfill guarantees a finite factor.
+        """
+        deflator = Deflator.build(cpi, "2015", "TEST/CPI")  # coverage starts 2015-01
+        values = pd.Series([1000.0, 1000.0])
+        dates = pd.Series([pd.Timestamp("1995-06-15"), pd.Timestamp("2020-06-15")])
+        with pytest.raises(ValueError, match="before the CPI's coverage"):
+            deflator.deflate_records(values, dates)
+
+    def test_records_inside_coverage_still_deflate(self, cpi):
+        deflator = Deflator.build(cpi, "2015", "TEST/CPI")
+        values = pd.Series([1000.0, 1000.0])
+        dates = pd.Series([pd.Timestamp("2016-06-15"), pd.Timestamp("2024-06-15")])
+        out = deflator.deflate_records(values, dates)
+        assert out.notna().all()
+        assert out.iloc[1] < out.iloc[0]
+
+    def test_daily_cpi_is_not_backfilled(self, cpi):
+        deflator = Deflator.build(cpi, "2015", "TEST/CPI")
+        daily = deflator.daily(pd.Timestamp("2010-01-01"), pd.Timestamp("2016-01-01"))
+        assert daily.loc["2010-06-01"] != daily.loc["2010-06-01"]  # NaN before coverage
+        assert pd.notna(daily.loc["2015-06-01"])                    # present inside it
+
 
 class TestDenton:
     def test_reconciles_to_every_annual_benchmark(self, quarterly_indicator):
@@ -214,6 +242,24 @@ class TestPopulation:
         annual = pd.Series([100.0, 0.0], index=pd.PeriodIndex(["2020", "2021"], freq="Y"))
         with pytest.raises(ValueError, match="strictly positive"):
             interpolate_population(annual, pd.DatetimeIndex(["2020-06-30"]))
+
+    def test_backward_extrapolation_is_refused(self):
+        """Reaching before the series starts invents demographic history, and the
+        resulting per-capita level is wrong by however much population changed."""
+        annual = pd.Series([50e6, 51e6], index=pd.PeriodIndex(["2020", "2021"], freq="Y"))
+        with pytest.raises(ValueError, match="before the population series begins"):
+            interpolate_population(annual, pd.DatetimeIndex(["1990-06-30"]))
+
+    def test_forward_carry_is_allowed_and_measured(self):
+        """Forward is different: population is published with a lag, so a nowcast
+        legitimately runs a little past it. The distance is reported, not hidden."""
+        from realcast.econ.percapita import forward_extrapolated_days
+
+        annual = pd.Series([50e6, 51e6], index=pd.PeriodIndex(["2020", "2021"], freq="Y"))
+        target = pd.DatetimeIndex(["2022-06-30"])
+        carried = interpolate_population(annual, target)
+        assert carried.iloc[0] == pytest.approx(51e6)  # held flat, not trended
+        assert forward_extrapolated_days(annual, target) == pytest.approx(365, abs=3)
 
 
 class TestMomentMatch:

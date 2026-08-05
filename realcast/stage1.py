@@ -36,7 +36,7 @@ import pandas as pd
 from realcast.econ.align import MomentMatch, moment_match
 from realcast.econ.deflate import Deflator
 from realcast.econ.deseason import deseasonalise, seasonal_strength
-from realcast.econ.percapita import interpolate_population
+from realcast.econ.percapita import forward_extrapolated_days, interpolate_population
 from realcast.econ.tempdisagg import boot_feibes_lisman, denton
 from realcast.guards import (
     PriceBasis,
@@ -114,6 +114,17 @@ def build(
         "annual_anchor": f"{anchor.index[0]}..{anchor.index[-1]}",
         "annual_periods_dropped_before_cpi": int(len(gdp_a) - len(anchor)),
         "cpi_coverage": f"{deflator.monthly.index[0]}..{deflator.monthly.index[-1]}",
+        "population_coverage": f"{pop_a.index[0]}..{pop_a.index[-1]}",
+        # How far the per-capita denominator is held flat past its last published
+        # figure. Reported because it is an assumption, not a measurement.
+        "population_held_flat_days": forward_extrapolated_days(pop_a, quarterly.index),
+        "cpi_held_flat_days": max(
+            0,
+            (
+                pd.PeriodIndex(quarterly.index).to_timestamp(how="end").max()
+                - deflator.monthly.index[-1].end_time
+            ).days,
+        ),
     }
 
     # -- benchmark quarterly to annual ------------------------------------

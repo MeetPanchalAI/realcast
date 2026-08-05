@@ -121,17 +121,34 @@ class Deflator:
         span = pd.date_range(min(lo, anchors[0].normalize()), max(hi, anchors[-1].normalize()), freq="D")
 
         joined = mid.reindex(mid.index.union(span)).interpolate(method="time")
-        # Beyond the last published month there is nothing to interpolate
-        # between, so the last observed level is carried forward. That is a
-        # stated assumption, not an extrapolated trend.
-        joined = joined.ffill().bfill()
+        # Forward only. Beyond the last published month there is nothing to
+        # interpolate between, so the last observed level is carried forward —
+        # a stated assumption, not an extrapolated trend.
+        #
+        # Deliberately NOT back-filled. Dates before the CPI begins are left NaN
+        # so `deflate_records` refuses them. Back-filling would deflate a record
+        # from before coverage by the earliest known price level — treating all
+        # the intervening inflation as zero, silently, and returning a number
+        # that looks entirely reasonable.
+        joined = joined.ffill()
         return joined.reindex(span).rename("cpi_daily")
 
     def deflate_records(self, values: pd.Series, dates: pd.Series) -> pd.Series:
-        """Deflate point observations, each at the CPI of its own date."""
+        """Deflate point observations, each at the CPI of its own date.
+
+        Records dated before the CPI's coverage are refused rather than deflated
+        on a stand-in price level.
+        """
         d = pd.DatetimeIndex(pd.to_datetime(dates)).normalize()
         table = self.daily(d.min(), d.max())
         factors = table.reindex(d).to_numpy()
         if np.any(~np.isfinite(factors)):
-            raise ValueError("some observation dates fall outside the CPI's coverage")
+            missing = d[~np.isfinite(factors)]
+            raise ValueError(
+                f"{len(missing)} observation(s) fall before the CPI's coverage "
+                f"(earliest CPI month {self.monthly.index[0]}, earliest such record "
+                f"{missing.min().date()}). Refusing to deflate them: there is no price "
+                "level for those dates, and substituting the earliest known one would "
+                "book the intervening inflation as zero."
+            )
         return pd.Series(values.to_numpy(dtype=float) / factors * 100.0, index=values.index)
