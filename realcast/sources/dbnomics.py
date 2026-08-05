@@ -83,17 +83,41 @@ def fetch_series(code: str, *, refresh: bool = False) -> tuple[pd.Series, dict]:
     if series.empty:
         raise FetchError(f"DBnomics series {code!r} has no numeric observations")
 
+    dataset = payload.get("dataset") or {}
     metadata = {
+        "provider": "dbnomics",
         "code": code,
+        "source_url": f"https://db.nomics.world/{code}",
         "name": doc.get("series_name") or doc.get("dataset_name") or "",
         "frequency": freq,
         "unit": doc.get("unit") or doc.get("UNIT") or "",
         "adjustment": doc.get("s_adj") or doc.get("adjustment") or doc.get("S_ADJ") or "",
+        # Two distinct dates, deliberately both recorded. `updated_at` is when the
+        # underlying agency last changed the dataset; `indexed_at` is when DBnomics
+        # harvested it. A stale harvest of a fresh release is otherwise invisible —
+        # the data looks current because the series name says so.
+        "source_updated": dataset.get("updated_at"),
+        "harvested_at": dataset.get("indexed_at") or doc.get("indexed_at"),
         "first": str(series.index[0]),
         "last": str(series.index[-1]),
         "observations": int(len(series)),
     }
     return series, metadata
+
+
+def harvest_lag_days(metadata: dict) -> int | None:
+    """Days between the agency updating a series and the aggregator harvesting it.
+
+    Surfaced in provenance because a large lag means the pipeline is serving data
+    the source has already superseded.
+    """
+    updated, harvested = metadata.get("source_updated"), metadata.get("harvested_at")
+    if not updated or not harvested:
+        return None
+    try:
+        return int((pd.Timestamp(harvested).tz_localize(None) - pd.Timestamp(updated)).days)
+    except (ValueError, TypeError):
+        return None
 
 
 def declared_adjustment(metadata: dict) -> bool | None:

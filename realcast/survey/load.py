@@ -56,6 +56,19 @@ def _from_zip(path: Path, spec: SurveySpec, wanted: list[str]) -> pd.DataFrame:
         # file alongside small READMEs and dictionaries.
         target = max(members, key=lambda n: archive.getinfo(n).file_size)
         log.debug("reading %s from %s", target, path.name)
+
+        if spec.file_format == "spss":
+            # pyreadstat reads from a filesystem path, not a file object, so an
+            # SPSS member has to be materialised first. Extracted beside the
+            # archive in the cache rather than into a temp dir, so a re-run reuses
+            # it instead of unpacking gigabytes again.
+            extracted = path.parent / f"{path.stem}__{Path(target).name}"
+            if not extracted.exists() or extracted.stat().st_size == 0:
+                with archive.open(target) as src, extracted.open("wb") as dst:
+                    while chunk := src.read(1 << 20):
+                        dst.write(chunk)
+            return _read_spss(extracted, wanted)
+
         with archive.open(target) as handle:
             return _dispatch(handle, Path(target), spec, wanted)
 

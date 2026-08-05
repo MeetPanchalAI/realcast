@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from realcast.provenance import Vintage
 from realcast.schemas import Frequency, Measure, SeriesSpec, Unit
 from realcast.sources import dbnomics, worldbank
 from realcast.sources.cache import FetchError, fetch_text
@@ -52,8 +53,23 @@ def load_series(spec: SeriesSpec, iso3: str, *, refresh: bool = False) -> tuple[
 
     _check_frequency(series, spec)
     series = _to_canonical_units(series, spec)
-    meta = {**meta, "declared_measure": str(spec.measure), "declared_unit": str(spec.unit)}
+    meta = {
+        **meta,
+        "declared_measure": str(spec.measure),
+        "declared_unit": str(spec.unit),
+        "declared_source_url": spec.source_url,
+    }
     meta["seasonal_adjustment_verified"] = _check_adjustment(spec, meta)
+    if spec.provider == "dbnomics":
+        meta["harvest_lag_days"] = dbnomics.harvest_lag_days(meta)
+    meta["vintage"] = Vintage.of(
+        series,
+        code=meta.get("code", spec.code),
+        provider=spec.provider,
+        source_updated=meta.get("source_updated"),
+        harvested_at=meta.get("harvested_at"),
+        source_url=meta.get("source_url", "") or spec.source_url,
+    ).to_dict()
     return series, meta
 
 
@@ -67,8 +83,7 @@ def _load_worldbank(spec: SeriesSpec, iso3: str, *, refresh: bool) -> tuple[pd.S
             "currency — use NY.GDP.MKTP.CN. A USD series would smuggle an exchange rate "
             "into a pipeline whose whole premise is that it has not."
         )
-    series = worldbank.fetch_indicator(iso3, indicator, refresh=refresh)
-    return series, {"code": indicator, "provider": "worldbank", "observations": int(len(series))}
+    return worldbank.fetch_indicator(iso3, indicator, refresh=refresh)
 
 
 def _load_csv(spec: SeriesSpec, *, refresh: bool) -> tuple[pd.Series, dict]:
@@ -102,7 +117,23 @@ def _load_csv(spec: SeriesSpec, *, refresh: bool) -> tuple[pd.Series, dict]:
     ).dropna().sort_index()
     if series.empty:
         raise FetchError(f"CSV source {spec.code} parsed to zero numeric observations")
-    return series, {"code": spec.code, "provider": spec.provider, "observations": int(len(series))}
+    # A local CSV has no upstream release date; its file mtime is the closest
+    # honest stand-in, and recording None would be a silent gap rather than a
+    # stated limitation.
+    source_updated = None
+    if spec.provider == "csv":
+        try:
+            source_updated = pd.Timestamp(Path(spec.code).stat().st_mtime, unit="s").isoformat()
+        except OSError:
+            pass
+    return series, {
+        "code": spec.code,
+        "provider": spec.provider,
+        "source_url": spec.code if spec.provider == "http_csv" else "",
+        "source_updated": source_updated,
+        "harvested_at": None,
+        "observations": int(len(series)),
+    }
 
 
 def _check_frequency(series: pd.Series, spec: SeriesSpec) -> None:

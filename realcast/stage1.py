@@ -45,8 +45,10 @@ from realcast.guards import (
     assert_not_producer_real,
     assert_positive,
 )
+from realcast.provenance import Vintage, VintageStore, hosts_referenced
 from realcast.schemas import CountryConfig
 from realcast.sources import load_series, sanity_check_level
+from realcast.validate import Report, compare_sources, validate_series
 
 log = logging.getLogger(__name__)
 
@@ -94,6 +96,41 @@ def build(
     provenance["channels"]["annual_gdp"] = gdp_a_meta
     provenance["channels"]["population"] = pop_meta
     provenance["channels"]["cpi"] = cpi_meta
+    provenance["hosts_contacted"] = hosts_referenced(
+        *(m.get("source_url", "") for m in (gdp_q_meta, gdp_a_meta, pop_meta, cpi_meta))
+    )
+
+    # -- plausibility validation on every raw series -----------------------
+    validation = Report()
+    for label, series, spec in (
+        ("quarterly_gdp", gdp_q, config.gdp_quarterly),
+        ("annual_gdp", gdp_a, config.gdp_annual),
+        ("population", pop_a, config.population),
+        ("cpi", cpi_m, config.cpi),
+    ):
+        validation.findings.extend(
+            validate_series(
+                series, name=f"{config.iso3}/{label}", freq=str(spec.frequency)
+            ).findings
+        )
+    validation.log_summary(config.iso3)
+    provenance["validation"] = validation.to_dict()
+
+    # -- revision detection against the last run --------------------------
+    store = VintageStore(settings().cache_dir / "vintages" / f"{config.iso3}.json")
+    revisions = []
+    for meta in (gdp_q_meta, gdp_a_meta, pop_meta, cpi_meta):
+        if "vintage" in meta:
+            change = store.record(Vintage(**meta["vintage"]))
+            if change:
+                revisions.append(change)
+    store.save()
+    provenance["revisions_since_last_run"] = revisions
+    if any(r.get("silent_restatement") for r in revisions):
+        log.warning(
+            "%s: a source restated history without changing its reported release date",
+            config.iso3,
+        )
 
     # -- the shared price basis -------------------------------------------
     deflator = Deflator.build(cpi_m, settings().cpi_base_period, config.cpi.code)
@@ -192,6 +229,13 @@ def build(
             ),
         }
 
+    # -- cross-check any channel with a second configured source ----------
+    provenance["cross_checks"] = _run_cross_checks(
+        config,
+        {"gdp_quarterly": gdp_q, "gdp_annual": gdp_a, "population": pop_a, "cpi": cpi_m},
+        refresh=refresh,
+    )
+
     return Stage1Result(
         daily=daily,
         monthly=monthly,
@@ -203,6 +247,58 @@ def build(
         wage_match=wage_match,
         provenance=provenance,
     )
+
+
+def _run_cross_checks(
+    config: CountryConfig,
+    primaries: dict[str, pd.Series],
+    *,
+    refresh: bool,
+) -> list[dict]:
+    """Compare each configured second source against its primary.
+
+    Runs on the **normalised** series — after `load_series` has scaled units to
+    plain local currency — so a gap reflects the sources disagreeing rather than
+    one being quoted in millions and the other in billions.
+
+    The primary is always what gets used. This records the disagreement; it does
+    not resolve it, because resolving it means reading two agencies' definitions,
+    and a pipeline that silently picked one would hide the question.
+    """
+    results: list[dict] = []
+    for channel, spec in config.cross_checks.items():
+        primary = primaries.get(channel)
+        if primary is None:
+            results.append(
+                {"channel": channel, "status": "skipped", "reason": "channel not built"}
+            )
+            continue
+        try:
+            secondary, meta = load_series(spec, config.iso3, refresh=refresh)
+            primary_code = getattr(config, channel).code
+            conflict = compare_sources(
+                primary,
+                secondary,
+                channel=channel,
+                primary_code=primary_code,
+                secondary_code=spec.code,
+            )
+            results.append({"status": "compared", **conflict.to_dict()})
+            if "CONFLICT" in conflict.verdict:
+                log.warning("%s/%s %s", config.iso3, channel, conflict.verdict)
+        except Exception as exc:  # noqa: BLE001
+            # A broken cross-check must not fail the build: it is a diagnostic, and
+            # the primary source is unaffected by the second one being unreachable.
+            results.append(
+                {
+                    "channel": channel,
+                    "status": "failed",
+                    "secondary_code": spec.code,
+                    "error": f"{type(exc).__name__}: {exc}",
+                }
+            )
+            log.warning("%s: cross-check for %s failed (%s)", config.iso3, channel, exc)
+    return results
 
 
 def trim_to_cpi_coverage(nominal: pd.Series, deflator: Deflator, *, freq: str) -> pd.Series:

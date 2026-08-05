@@ -210,6 +210,34 @@ genuine regression must not hide among the not-yet-configured majority.
 
 ---
 
+## Retrieval, provenance and validation
+
+The layers that make a figure auditable rather than merely present.
+
+| Concern | How it is handled |
+|---|---|
+| **Vintage** | Every series records the agency's own release date (`source_updated`) *and* when the aggregator harvested it (`harvested_at`). Different questions: a stale harvest of a fresh release serves old numbers under a currently-named series. `harvest_lag_days` is reported. |
+| **Revisions** | `values_digest` hashes the observations, so a restatement is caught even when the period range and release date are unchanged. Changes are classified *extended* / *revised* / *shortened*, and a values change with an unchanged release date is flagged `silent_restatement`. |
+| **Definitions** | Surveys carry `income_basis` (gross/net), `income_unit` (household/per-capita/equivalized), `reference_period`, and the statistic actually computed — a **weighted geometric mean**, not a mean or a published median. A day-dated survey whose income question covers a year is rejected: the value would be dated up to twelve months after it was earned. |
+| **Pagination** | Followed via the response's own `pages`, not assumed away by a large `per_page`. |
+| **Retries** | Exponential backoff on 429/5xx/timeout, honouring `Retry-After`. Jitter is hashed from `(url, attempt)` rather than drawn from an RNG, so reruns stay bit-identical. Non-retryable 4xx fails immediately instead of spending the rate limit. |
+| **Validation** | Year-over-year, level-break (trailing window only), range, and interior-gap checks. Findings are structured and land in provenance; the log gets a summary. |
+| **Cross-source** | Optional `cross_checks` fetch a second source per channel, normalise it identically, and report the gap. Never blended — an average matches neither agency's published figure. Brazil: World Bank vs IMF annual GDP agree to a median log gap of **1.7e-08**. |
+| **Fetch log** | Every attempt — cache hit, success, retry, failure — archived to `fetch_log.jsonl` beside the outputs, so "what did it try" is answerable. |
+| **Panel schema** | Declared in [panel.py](realcast/panel.py), validated *before* write, shipped as `panel_schema.json`. Rejects undeclared columns, duplicate `(iso3, date)`, and mixed CPI bases within a country. |
+| **Resume** | Checkpointed per country, keyed on `(as_of, config digest)`. A changed config invalidates its checkpoint; a previous *failure* is retried. A targeted rebuild carries other countries forward rather than truncating the panel. |
+| **Reach** | `realcast doctor` probes every host the configs name and reports credential status. |
+
+**Distinguishing fetched from recalled** is structural: the scheduled build makes
+zero LLM calls, so every value is fetched by construction. The agent writes
+*configs* a human reviews; it never emits a data value.
+
+**On plausible fill.** Forward carry past a source's last observation is allowed —
+population and CPI publish with a lag, and a nowcast legitimately runs a little
+past them — but the distance is reported as `population_held_flat_days` and
+`cpi_held_flat_days`. Reaching *backwards* before a source begins is refused
+outright.
+
 ## State of the repo, honestly
 
 **Working and verified against live APIs.** Stage 1 builds for the four committed
@@ -217,7 +245,7 @@ economies (BRA, MEX, ZAF, POL) off IMF IFS and World Bank. Brazil returns 35,550
 BRL/capita annualised in 2015 prices for 2025Q1 — consistent with ~57,700 BRL
 nominal and a 1.75× CPI rise since 2015. Denton reconciles at machine precision.
 
-**87 tests pass**, including an end-to-end integration build on synthetic data
+**141 tests pass**, including an end-to-end integration build on synthetic data
 whose true real path is known in closed form: the nowcast extends 91 days past
 national accounts and lands **0.81%** from the truth, using both the survey and
 wage channels.
@@ -267,5 +295,5 @@ realcast/
   agent/           the research agent (never in the scheduled path)
 configs/countries/  reviewed YAML — the only thing the schedule reads
 deploy/             Dockerfile, entrypoint, Processing Job + EventBridge
-tests/              87 tests; test_integration.py builds against a known truth
+tests/              141 tests; test_integration.py builds against a known truth
 ```

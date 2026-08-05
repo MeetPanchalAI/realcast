@@ -69,6 +69,24 @@ cpi:
 # which is not a wage. `realcast status` reports this as "none published".
 wage_monthly: null
 
+# A SECOND, independent source for the annual anchor. Never blended into the
+# result — fetched, put through the same normalisation, compared, and any gap
+# reported. World Bank and IMF both publish Brazil's nominal GDP in BRL from the
+# same IBGE national accounts, so they should agree closely; where they do not, it
+# is almost always a vintage difference, and that is worth seeing rather than
+# averaging away into a figure neither agency published.
+cross_checks:
+  gdp_annual:
+    provider: dbnomics
+    code: IMF/IFS/A.BR.NGDP_XDC
+    measure: nominal_gdp
+    frequency: A
+    unit: lcu_millions
+    seasonally_adjusted: false
+    source_name: IMF IFS — GDP, nominal, domestic currency, annual
+    source_url: https://db.nomics.world/IMF/IFS/A.BR.NGDP_XDC
+    notes: Cross-check only. The World Bank series remains the anchor.
+
 # Channel 3: PNAD Contínua carries quarter-of-interview and household income, and
 # is open microdata — but it is ~11 GB across its quarters, so it belongs in a
 # dedicated backfill rather than a first commit. Left empty deliberately: an

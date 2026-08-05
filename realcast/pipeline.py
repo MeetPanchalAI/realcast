@@ -21,11 +21,14 @@ from pathlib import Path
 import pandas as pd
 
 from realcast import harmonise as harmoniser
+from realcast import panel as panel_schema
 from realcast import stage1 as stage1_builder
 from realcast import stage2 as stage2_builder
 from realcast import store
 from realcast.config import COUNTRY_CONFIG_DIR, settings
 from realcast.economies import ECONOMIES
+from realcast.provenance import FETCH_LOG
+from realcast.runstate import CountryState, RunState, config_digest
 from realcast.schemas import CountryConfig
 
 log = logging.getLogger(__name__)
@@ -142,42 +145,122 @@ def run_fleet(
     only: list[str] | None = None,
     as_of: pd.Timestamp | None = None,
     refresh: bool = False,
+    restart: bool = False,
 ) -> tuple[pd.DataFrame, dict]:
-    """Build every configured economy and assemble one panel."""
+    """Build every configured economy and assemble one panel.
+
+    Resumable: a country that already built successfully for this `as_of` and this
+    exact config is skipped. Pass `restart=True` to force a full rebuild.
+    """
     as_of = pd.Timestamp(as_of or pd.Timestamp.utcnow().tz_localize(None)).normalize()
     targets = [e.iso3 for e in ECONOMIES if not only or e.iso3 in {o.upper() for o in only}]
+    FETCH_LOG.reset()
 
-    # Restore the parse cache before the first fetch, or every run starts cold.
+    # Restore the parse cache and checkpoint before the first fetch, or every run
+    # starts cold and every crash costs the whole fleet.
     if settings().s3_state:
         store.sync_down(f"{settings().s3_state.rstrip('/')}/cache", settings().cache_dir)
 
-    runs = [run_country(iso3, as_of=as_of, refresh=refresh) for iso3 in targets]
-    built = [r for r in runs if r.ok and r.nowcast is not None]
+    state = RunState(settings().cache_dir / "runstate.json", as_of)
+    if restart:
+        # Scoped to the requested subset, so rebuilding one country does not
+        # discard the checkpoints of the rest of the fleet.
+        state.clear(only=targets if only else None)
 
-    blocks = []
-    for run in built:
+    runs: list[CountryRun] = []
+    resumed: list[str] = []
+    for iso3 in targets:
+        digest = config_digest(config_path(iso3))
+        previous = state.should_skip(iso3, digest)
+        if previous is not None:
+            log.info("[%s] already built for as_of=%s; skipping", iso3, state.as_of)
+            resumed.append(iso3)
+            continue
+
+        run = run_country(iso3, as_of=as_of, refresh=refresh)
+        runs.append(run)
+        state.record(
+            CountryState(
+                iso3=run.iso3,
+                status="built" if run.ok else ("not_configured" if not run.configured else "failed"),
+                config_digest=digest,
+                rows=int(len(run.nowcast.series)) if run.nowcast is not None else 0,
+                last_date=(
+                    str(run.nowcast.series.index[-1].date()) if run.nowcast is not None else ""
+                ),
+                channels_used=run.nowcast.channels_used if run.nowcast is not None else [],
+                error=run.error,
+            )
+        )
+
+    # Countries skipped this pass still belong in the panel, so their per-country
+    # artefacts are re-read from disk rather than rebuilt.
+    blocks: list[pd.DataFrame] = []
+    for run in [r for r in runs if r.ok and r.nowcast is not None]:
         assert run.nowcast is not None
         frame = run.nowcast.to_frame().reset_index(names="date")
         frame.insert(0, "iso3", run.iso3)
         frame["currency"] = run.provenance.get("currency", "")
+        basis = run.provenance.get("stage1", {}).get("price_basis", {})
+        frame["cpi_base_period"] = basis.get("base_period", "")
+        frame["cpi_fingerprint"] = basis.get("fingerprint", "")
         blocks.append(frame)
+    # Countries outside this pass's scope — skipped by the checkpoint, or excluded
+    # by `--only` — are re-read from their artefacts so the published panel stays
+    # the union of everything built. Otherwise a targeted rebuild silently
+    # truncates the panel to whatever was in scope, which looks exactly like the
+    # rest of the fleet having failed.
+    in_scope = {r.iso3 for r in runs}
+    carry_forward = [
+        iso3
+        for iso3 in available_configs()
+        if iso3 not in in_scope and (iso3 in resumed or only)
+    ]
+    for iso3 in carry_forward:
+        recovered = _read_country_artefacts(iso3)
+        if recovered is not None:
+            blocks.append(recovered)
+            if iso3 not in resumed:
+                log.info("[%s] outside this pass; carried forward from its last build", iso3)
+        elif iso3 in resumed:
+            log.warning("[%s] checkpointed as built but its artefacts are missing", iso3)
 
+    built_iso3 = sorted({b["iso3"].iloc[0] for b in blocks}) if blocks else []
     panel = (
         pd.concat(blocks, ignore_index=True).sort_values(["iso3", "date"])
         if blocks
-        else pd.DataFrame(columns=["iso3", "date", "real_gdp_pc_lcu", "source", "currency"])
+        else panel_schema.empty_panel()
     )
 
+    built = [r for r in runs if r.ok and r.nowcast is not None]
     broken = [r for r in runs if not r.ok and r.configured]
     unconfigured = [r.iso3 for r in runs if not r.configured]
+
+    out = settings().output_dir
+    panel_path = out / "panel_all_countries.csv"
+    # Coerce, validate against the declared schema, then write atomically. A
+    # schema check after publication only tells you what you already shipped.
+    try:
+        panel = panel_schema.write(panel, panel_path)
+        schema_status = "valid"
+    except panel_schema.SchemaViolation as exc:
+        schema_status = f"INVALID: {exc}"
+        log.error("panel failed schema validation, not published: %s", exc)
+
+    fetch_summary = FETCH_LOG.summary()
+    FETCH_LOG.write_jsonl(out / "fetch_log.jsonl")
 
     manifest = {
         "as_of": str(as_of.date()),
         "generated_at": pd.Timestamp.utcnow().isoformat(),
         "commit": _git_commit(),
+        "schema_version": panel_schema.SCHEMA_VERSION,
+        "panel_schema_status": schema_status,
         "economies_tracked": len(ECONOMIES),
         "configs_present": len(available_configs()),
-        "built": len(built),
+        "built": len(built_iso3),
+        "built_this_pass": len(built),
+        "resumed_from_checkpoint": len(resumed),
         "failed": len(broken),
         "not_configured": len(unconfigured),
         "panel_rows": int(len(panel)),
@@ -186,9 +269,14 @@ def run_fleet(
         # quietly shrinks over months without anyone noticing.
         "failures": {r.iso3: r.error for r in broken},
         "awaiting_research": unconfigured,
+        # What it tried, not only what worked.
+        "retrieval": fetch_summary,
+        "hosts_contacted": sorted(
+            {a.url.split("/")[2] for a in FETCH_LOG.attempts if "//" in a.url}
+        ),
         "per_country": {
             r.iso3: {
-                "rows": int((panel["iso3"] == r.iso3).sum()),
+                "rows": int((panel["iso3"] == r.iso3).sum()) if len(panel) else 0,
                 "channels_used": r.nowcast.channels_used if r.nowcast else [],
                 "nowcast_from": (
                     str(r.nowcast.nowcast_from.date())
@@ -198,14 +286,17 @@ def run_fleet(
                 "last_date": (
                     str(r.nowcast.series.index[-1].date()) if r.nowcast is not None else None
                 ),
+                "validation": r.provenance.get("stage1", {}).get("validation", {}).get("counts"),
+                "revisions": len(r.provenance.get("stage1", {}).get("revisions_since_last_run", [])),
+                "cross_checks": [
+                    c.get("verdict", c.get("status"))
+                    for c in r.provenance.get("stage1", {}).get("cross_checks", [])
+                ],
             }
             for r in built
         },
     }
 
-    out = settings().output_dir
-    panel_path = out / "panel_all_countries.csv"
-    store.write_text_atomic(panel_path, panel.to_csv(index=False))
     store.write_json(out / "MANIFEST.json", manifest)
 
     if settings().s3_output:
@@ -214,6 +305,24 @@ def run_fleet(
         store.sync_up(settings().cache_dir, f"{settings().s3_state.rstrip('/')}/cache")
 
     return panel, manifest
+
+
+def _read_country_artefacts(iso3: str) -> pd.DataFrame | None:
+    """Re-read a resumed country's panel rows from its per-country output."""
+    path = settings().output_dir / iso3 / f"nowcast_{iso3}.csv"
+    provenance_path = settings().output_dir / iso3 / f"provenance_{iso3}.json"
+    if not path.exists() or not provenance_path.exists():
+        return None
+    import json
+
+    frame = pd.read_csv(path)
+    provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+    basis = provenance.get("stage1", {}).get("price_basis", {})
+    frame.insert(0, "iso3", iso3)
+    frame["currency"] = provenance.get("currency", "")
+    frame["cpi_base_period"] = basis.get("base_period", "")
+    frame["cpi_fingerprint"] = basis.get("fingerprint", "")
+    return frame
 
 
 def _git_commit() -> str:

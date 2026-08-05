@@ -172,8 +172,10 @@ def _build_one(
 
     provenance = {
         "status": "built" if bridge.accepted else "bridge_rejected",
-        "measure": str(spec.measure),
-        "date_assignment": str(spec.date_assignment),
+        # The definitional fingerprint. Without it "household income" does not say
+        # whether the figure is a mean or a median, gross or net, per household or
+        # equivalized — and those differ by 20-30% in most income distributions.
+        "definition": spec.definition,
         "frequency": frequency,
         "access_tier": spec.access_tier,
         "periods_parsed": len(files),
@@ -183,6 +185,7 @@ def _build_one(
         "bridge_slope": bridge.slope,
         "bridge_r_squared": bridge.r_squared,
         "bridge_overlap": bridge.overlap,
+        "deflated_at": "per-record CPI on the assigned observation date",
         **{f"sparsity_{k}": v for k, v in sparsity_report(diagnostics).items()},
     }
     if spec.date_assignment.value == "interview_month":

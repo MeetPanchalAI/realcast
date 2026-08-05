@@ -91,15 +91,24 @@ def fleet(
     only: str = typer.Option("", help="Comma-separated ISO3 subset; default is all 40"),
     as_of: str = typer.Option("", help="Run date (YYYY-MM-DD)"),
     refresh: bool = typer.Option(False, help="Bypass the HTTP cache"),
+    restart: bool = typer.Option(
+        False, help="Discard the checkpoint and rebuild every country from scratch"
+    ),
     verbose: bool = typer.Option(False, "--verbose", "-v"),
 ) -> None:
-    """Build every configured economy and publish one panel."""
+    """Build every configured economy and publish one panel.
+
+    Resumable: a country already built for this run date and config is skipped.
+    """
     _setup_logging(verbose)
     from realcast.pipeline import run_fleet
 
     subset = [s.strip() for s in only.split(",") if s.strip()] or None
     panel, manifest = run_fleet(
-        only=subset, as_of=pd.Timestamp(as_of) if as_of else None, refresh=refresh
+        only=subset,
+        as_of=pd.Timestamp(as_of) if as_of else None,
+        refresh=refresh,
+        restart=restart,
     )
 
     typer.secho(
@@ -118,6 +127,24 @@ def fleet(
             f"{', '.join(manifest['awaiting_research'])}",
             fg=typer.colors.YELLOW,
         )
+
+    if manifest["resumed_from_checkpoint"]:
+        typer.echo(f"  resumed {manifest['resumed_from_checkpoint']} from checkpoint")
+    if not manifest["panel_schema_status"].startswith("valid"):
+        typer.secho(f"  SCHEMA {manifest['panel_schema_status']}", fg=typer.colors.RED)
+
+    retrieval = manifest["retrieval"]
+    typer.echo(
+        f"  retrieval: {retrieval['requests_attempted']} attempt(s), "
+        f"{retrieval['retries']} retr(y/ies), {len(retrieval['failures'])} failure(s) "
+        f"-> outputs/fetch_log.jsonl"
+    )
+    for iso3, detail in manifest["per_country"].items():
+        for verdict in detail.get("cross_checks") or []:
+            if isinstance(verdict, str) and "CONFLICT" in verdict:
+                typer.secho(f"  CONFLICT {iso3}: {verdict}", fg=typer.colors.YELLOW)
+        if detail.get("revisions"):
+            typer.echo(f"  {iso3}: {detail['revisions']} source revision(s) since last run")
 
 
 @app.command()
@@ -161,6 +188,80 @@ def check(
 
 
 @app.command()
+def doctor() -> None:
+    """Check every host the configs depend on is reachable. Fetches no series.
+
+    Answers "what can this actually touch" concretely, rather than leaving it to
+    be discovered mid-run by a build that then reports a country as failed.
+    """
+    _setup_logging(False)
+    import requests
+
+    from realcast.config import settings as _settings
+    from realcast.pipeline import available_configs
+
+    hosts = {
+        "api.worldbank.org": f"{__import__('realcast.sources.worldbank', fromlist=['API']).API}"
+        "/country/BRA/indicator/SP.POP.TOTL?format=json&per_page=1",
+        "api.db.nomics.world": "https://api.db.nomics.world/v22/providers",
+    }
+    # Any host a committed config names, so a national-office source is checked too.
+    for iso3 in available_configs():
+        try:
+            config = CountryConfig.load(COUNTRY_CONFIG_DIR / f"{iso3.lower()}.yaml")
+        except Exception:  # noqa: BLE001
+            continue
+        for spec in (config.gdp_quarterly, config.gdp_annual, config.population, config.cpi):
+            if spec.source_url.startswith("http"):
+                hosts.setdefault(spec.source_url.split("/")[2], spec.source_url)
+        for survey in config.surveys:
+            if survey.index_url.startswith("http"):
+                hosts.setdefault(survey.index_url.split("/")[2], survey.index_url)
+
+    typer.secho(f"checking {len(hosts)} host(s)\n", bold=True)
+    failed = 0
+    for host, probe in sorted(hosts.items()):
+        try:
+            response = requests.get(
+                probe,
+                timeout=_settings().http_timeout,
+                headers={"User-Agent": _settings().user_agent},
+            )
+            colour = typer.colors.GREEN if response.ok else typer.colors.YELLOW
+            typer.secho(f"  {response.status_code}  {host}", fg=colour)
+            failed += 0 if response.ok else 1
+        except requests.RequestException as exc:
+            failed += 1
+            typer.secho(f"  ---  {host}  {type(exc).__name__}: {exc}", fg=typer.colors.RED)
+
+    typer.echo(f"\nanthropic credentials: {'present' if _has_anthropic_credentials() else 'ABSENT'}")
+    typer.echo("  (needed only for `realcast research`; the scheduled build makes no LLM calls)")
+    if failed:
+        raise typer.Exit(1)
+
+
+def _has_anthropic_credentials() -> bool:
+    """Whether an Anthropic credential is resolvable, without making a request.
+
+    The SDK also accepts an `ant auth login` profile, so a missing env var is not
+    proof of a missing credential — checking only the env var would refuse to run
+    for a correctly-authenticated user.
+    """
+    import os
+    from pathlib import Path as _Path
+
+    if os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"):
+        return True
+    config_dir = os.getenv("ANTHROPIC_CONFIG_DIR")
+    candidates = [_Path(config_dir) if config_dir else _Path.home() / ".config" / "anthropic"]
+    if os.name == "nt":
+        appdata = os.getenv("APPDATA")
+        if appdata:
+            candidates.append(_Path(appdata) / "Anthropic")
+    return any((c / "credentials").is_dir() and any((c / "credentials").iterdir()) for c in candidates if c.exists())
+
+
+@app.command()
 def research(
     iso3: str = typer.Option(..., help="ISO3 code"),
     guidance: str = typer.Option("", help="Extra instructions for the agent"),
@@ -173,6 +274,19 @@ def research(
     diff before committing it.
     """
     _setup_logging(verbose)
+
+    # Fail before doing any work. The SDK constructs happily without a credential
+    # and only fails at the first request, which on a long research run means the
+    # error arrives after the searching rather than instead of it.
+    if not _has_anthropic_credentials():
+        typer.secho(
+            "no Anthropic credential found. Set ANTHROPIC_API_KEY, or run `ant auth login`.\n"
+            "Only `realcast research` needs this — `run` and `fleet` make no LLM calls.",
+            fg=typer.colors.RED,
+            err=True,
+        )
+        raise typer.Exit(1)
+
     from realcast.agent import research_country
 
     economy = lookup(iso3)
