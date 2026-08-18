@@ -1,0 +1,50 @@
+iso3: KOR
+iso2: KR
+name: South Korea
+currency: KRW
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.KR.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Quarterly nominal GDP, seasonally adjusted, in millions of KRW. Probed: 261 obs from 1960Q1
+    to 2025Q1. Latest value ~650 trillion KRW/quarter matches annual GDP scale.'
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: 'Annual nominal GDP in KRW. Probed: 66 obs from 1960 to 2025. Latest value ~2,556 trillion KRW
+    for 2024.'
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: 'Total population. Probed: 66 obs from 1960 to 2025. Latest value ~51.7 million for 2024.'
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.KR.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Monthly CPI, all items index. Probed: 888 obs from 1951-08 to 2025-07. Latest value ~135.'
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

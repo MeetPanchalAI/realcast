@@ -1,0 +1,276 @@
+iso3: DEU
+iso2: DE
+name: Germany
+currency: EUR
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.DE.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://db.nomics.world/IMF/IFS/Q.DE.NGDP_SA_XDC
+  notes: 'Quarterly nominal GDP, seasonally adjusted, millions EUR. 138 obs 1991Q1-2025Q2. Latest: 2025Q2
+    = 1,113,285 million EUR.'
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN?locations=DE
+  notes: 'Annual nominal GDP in EUR. Latest: 2025 = 4.47 trillion EUR.'
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL?locations=DE
+  notes: 'Population in persons. Latest: 2025 = 83.5 million.'
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.DE.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://db.nomics.world/IMF/IFS/M.DE.PCPI_IX
+  notes: Monthly CPI, all items, index. 847 obs from 1955-01 to 2025-07. Value ~138 in 2025 (base period
+    ~2010).
+surveys: []
+survey_catalog:
+- name: Microcensus (Mikrozensus)
+  acronym: MZ
+  institution: Destatis / Forschungsdatenzentrum (FDZ)
+  access: registration
+  human_action: 'Apply via online form at https://www.forschungsdatenzentrum.de/de/antrag. Requires: researcher
+    at EU-based institution, project description, confidentiality pledge per §16(7) BStatG. Fee EUR 250/year/statistic.
+    Download link sent by email after approval (~weeks).'
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.forschungsdatenzentrum.de/en/household/microcensus
+  first_period: '1973'
+  last_period: '2022'
+  within_year: continuous across all weeks since 2020 redesign; previously fixed reference week in Q2
+  rounds: 50
+  sample_size: 810000
+  date_granularity: quarter
+  date_variable: ''
+  income_variables:
+  - EF53
+  - EF521
+  configured: false
+  not_configured_reason: Requires formal application to FDZ (registration). From 2020 has quarterly interview
+    dates and continuous fieldwork, making it theoretically suitable. However income in the SUF is net
+    income in BANDS (categories), not continuous EUR amounts. Cannot produce a distributional statistic
+    from banded data.
+  notes: 1% population survey, largest annual household survey in Europe. From 2020 integrates EU-SILC
+    and EU-LFS components. Person-level file, ~810k respondents/year. Quarter variable (Berichtswoche
+    mapped to quarter). Income variable EF53 is personal net income in CATEGORIES (classes, e.g. 500-900
+    EUR). The SUF does not provide continuous income amounts.
+- name: Socio-Economic Panel (SOEP)
+  acronym: SOEP
+  institution: DIW Berlin
+  access: registration
+  human_action: Download application form (PDF) from https://www.diw.de/en/diw_01.c.601596.en/forms.html.
+    Fill and email to soepmail@diw.de. Applicant must be professor/project head at recognized scientific
+    institution. Free of charge. Signed data distribution contract required. Processing ~5 working days.
+    Data delivered via encrypted Cryptshare link.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.diw.de/en/diw_01.c.601584.en/data_access.html
+  first_period: '1984'
+  last_period: '2024'
+  within_year: annual waves, interview month recorded for each person
+  rounds: 41
+  sample_size: 30000
+  date_granularity: month
+  date_variable: ''
+  income_variables:
+  - hlabgro
+  - hlabnet
+  - hhinc
+  configured: false
+  not_configured_reason: Requires signed data distribution contract with DIW Berlin (registration). Has
+    continuous income in EUR and interview month, making it technically suitable. However only ~30,000
+    persons per annual wave, and only one wave/year limits sub-annual variation to interview-month timing
+    within each annual round.
+  notes: Longitudinal panel since 1984, v41 covers 1984-2024. ~30,000 persons. Annual waves with interview
+    month. Has continuous gross/net individual earnings and household income in EUR. Stata/SPSS/CSV formats.
+    Most promising for this pipeline if access were obtained - monthly date assignment, continuous income,
+    ~40 annual rounds.
+- name: Income and Expenditure Survey (Einkommens- und Verbrauchsstichprobe, EVS)
+  acronym: EVS
+  institution: Destatis / Forschungsdatenzentrum (FDZ)
+  access: registration
+  human_action: Apply via FDZ online form at https://www.forschungsdatenzentrum.de/de/antrag. Same requirements
+    as Microcensus SUF. EUR 250 per dataset per year.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.forschungsdatenzentrum.de/de/haushalte/evs
+  first_period: '1963'
+  last_period: '2018'
+  within_year: diary covering 3 months; households distributed across all quarters of the year
+  rounds: 10
+  sample_size: 60000
+  date_granularity: quarter
+  date_variable: ''
+  income_variables:
+  - EINK
+  configured: false
+  not_configured_reason: 'Only conducted every 5 years (last: 2018, next: 2023). Only ~10 rounds total
+    - far too sparse for sub-annual nowcasting. Also requires FDZ registration.'
+  notes: 60,000 households every 5 years. Detailed income and expenditure diary in continuous EUR. CSV
+    format via FDZ. Households keep diary for 3 months, spread across calendar year quarters.
+- name: EU Labour Force Survey (EU-LFS) - Public Use File
+  acronym: EU-LFS PUF
+  institution: Eurostat
+  access: auto
+  human_action: ''
+  evidence: inspect_archive listed 6 members including DE_LFS_2013_y.csv (168 MB) and quarterly files
+    DE_LFS_2013_q1-q4.csv with 165 columns including QUARTER, COEFF, INCDECIL
+  index_url: ''
+  url_template: ''
+  download_url: https://ec.europa.eu/eurostat/cache/website/microdata/public-microdata-lfs/DE_PUF_LFS.zip
+  source_url: https://ec.europa.eu/eurostat/web/microdata/public-microdata/labour-force-survey
+  first_period: '2013'
+  last_period: '2013'
+  within_year: quarterly files available (q1-q4)
+  rounds: 1
+  date_granularity: quarter
+  date_variable: ''
+  income_variables:
+  - INCDECIL
+  configured: false
+  not_configured_reason: Only a single year (2013) published for Germany. Income variable is INCDECIL
+    (decile classification, not EUR level). Data explicitly stated as disclosure-protected and 'cannot
+    be used for statistical inference about the wider population'. Unusable.
+  notes: Freely downloadable but for training purposes only. COEFF is the weight. Has QUARTER variable
+    for sub-annual dating. But only 2013 and income is just a decile rank.
+- name: EU-SILC (Statistics on Income and Living Conditions)
+  acronym: EU-SILC
+  institution: Eurostat
+  access: registration
+  human_action: 'Submit research proposal via Eurostat microdata access workflow at https://ec.europa.eu/eurostat/web/microdata/overview.
+    Requires: EU-login with two-factor authentication, accredited research institution within EU, approved
+    research project. Access via S-CIRCABC secure platform after approval. Public use files are synthetic
+    (simulated) and unusable.'
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://ec.europa.eu/eurostat/web/microdata/collections-research/european-union-statistics-on-income-and-living-conditions
+  first_period: '2005'
+  last_period: '2024'
+  within_year: annual cross-sections; income reference period is previous calendar year
+  rounds: 20
+  sample_size: 14000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - HY010
+  - HY020
+  - PY010G
+  configured: false
+  not_configured_reason: Requires research project approval from Eurostat (registration). Date granularity
+    is year only - income reference period is the previous calendar year with no within-year timing. Cannot
+    produce sub-annual series.
+  notes: Has HY020 (household disposable income) and PY010G (gross employee income) in continuous EUR.
+    ~14,000 households/year for DE. From 2020 Germany integrates SILC into Microcensus. Annual only.
+- name: Panel Study Labour Market and Social Security (PASS)
+  acronym: PASS
+  institution: IAB (Institute for Employment Research)
+  access: registration
+  human_action: 'Download request form (Word) from https://fdz.iab.de/en/data-access/scientific-use-files/.
+    Fill and email to FDZ. Requires: researcher at recognized institution, project in labour market research.
+    Signed use agreement required. SUF delivered via secure download.'
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://fdz.iab.de/en/our-data-products/individual-and-household-data/pass/
+  first_period: '2007'
+  last_period: '2024'
+  within_year: annual waves with interview month recorded
+  rounds: 18
+  sample_size: 15000
+  date_granularity: month
+  date_variable: ''
+  income_variables:
+  - alhh1
+  - alhh2
+  configured: false
+  not_configured_reason: Requires application to IAB FDZ (registration). Annual waves, interview month
+    recorded. But sample oversamples UB-II benefit recipients - not nationally representative of full
+    income distribution. Only ~15,000 households.
+  notes: Panel focused on unemployment benefit recipients and general population. Wave 18 (2024). Has
+    interview month and household net income in EUR. Available as SUF or on-site/remote.
+- name: Verdiensterhebung (Earnings Survey)
+  acronym: VE
+  institution: Destatis / Forschungsdatenzentrum (FDZ)
+  access: registration
+  human_action: Apply via FDZ online form at https://www.forschungsdatenzentrum.de/de/antrag. Same requirements
+    as other Destatis SUFs (EU institution, project description, confidentiality pledge, EUR 250 fee).
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.destatis.de/DE/Themen/Arbeit/Verdienste/Verdienste-Branche-Berufe/Methoden/Erlaeuterungen/erlaeuterung-Verdiensterhebung.html
+  first_period: 2022-01
+  last_period: 2024-12
+  within_year: monthly reporting months since January 2022
+  rounds: 36
+  date_granularity: month
+  date_variable: ''
+  income_variables:
+  - Bruttoverdienst
+  configured: false
+  not_configured_reason: Monthly microdata since Jan 2022 - ideal frequency. But requires FDZ registration.
+    Also employer survey (payroll data from local units), not a household survey - measures individual
+    dependent employment earnings only, not household income.
+  notes: Replaced three former earnings statistics (Vierteljährliche Verdiensterhebung, Verdienststrukturerhebung,
+    Mindestlohnstatistik) in 2022. Monthly from company payroll data. Has gross monthly earnings, hours
+    worked, occupation, sector, age, sex. Monthly date granularity. ~36 monthly rounds available.
+- name: EU Labour Force Survey (EU-LFS) - Scientific Use File
+  acronym: EU-LFS SUF
+  institution: Eurostat
+  access: registration
+  human_action: 'Submit research proposal to Eurostat via microdata access workflow. Same process as EU-SILC:
+    EU-login, accredited institution, approved project. Data delivered per country as encrypted zip files
+    via S-CIRCABC.'
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://ec.europa.eu/eurostat/web/microdata/collections-research/european-union-labour-force-survey
+  first_period: 1995Q1
+  last_period: 2024Q4
+  within_year: quarterly
+  rounds: 120
+  date_granularity: quarter
+  date_variable: ''
+  income_variables:
+  - INCDECIL
+  configured: false
+  not_configured_reason: Requires Eurostat research project approval. INCDECIL is only a decile classification
+    (1-10) not continuous EUR income. Even the SUF does not have actual income amounts for the LFS - this
+    is a labour market status survey, not an income survey.
+  notes: Quarterly data for DE from 1995. But income is only INCDECIL (decile, derived from national data).
+    The LFS collects employment status, hours, occupation - not detailed income. Quarterly QUARTER variable
+    for dating.
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

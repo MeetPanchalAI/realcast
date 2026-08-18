@@ -1,0 +1,275 @@
+iso3: USA
+iso2: US
+name: United States
+currency: USD
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.US.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'IMF IFS Quarterly Nominal GDP, Seasonally Adjusted, Domestic Currency, Millions. 302 obs from
+    1950Q1. Latest Q2 2025 = 7,582,779 (millions USD). Confirmed unit by magnitude: quarterly ~7.5M millions
+    => annual ~30T which matches World Bank.'
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank WDI
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: World Bank nominal GDP in current LCU. 66 obs from 1960. Latest 2025 = 30,769,700,000,000 (plain
+    USD). Unit is plain LCU (not millions).
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank WDI
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: World Bank total population. 66 obs from 1960. Latest 2025 = 341,784,857 persons.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.US.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: IMF IFS monthly Consumer Price Index, All items, Index. 847 obs from 1955-01. Latest Jul 2025
+    = 148.15. Base period is 2010=100 per IMF.
+wage_monthly:
+  provider: dbnomics
+  code: BLS/ce/CES0500000003
+  measure: nominal_wage
+  frequency: M
+  unit: lcu
+  seasonally_adjusted: true
+  source_name: U.S. Bureau of Labor Statistics, Current Employment Statistics
+  source_url: https://www.bls.gov/ces/
+  notes: BLS Average Hourly Earnings of All Employees, Total Private, Seasonally Adjusted. 227 obs from
+    2006-03. Latest Jan 2025 = $35.87. Nominal USD hourly wage level.
+surveys: []
+survey_catalog:
+- name: Current Population Survey - Basic Monthly (CPS)
+  acronym: CPS Basic Monthly
+  institution: U.S. Census Bureau / Bureau of Labor Statistics
+  access: scrape_required
+  human_action: 'Files are at https://www2.census.gov/programs-surveys/cps/datasets/YYYY/basic/monYYpub.zip
+    where mon is jan/feb/mar/apr/may/jun/jul/aug/sep/oct/nov/dec. Build a scraper that: (1) lists year
+    directories at datasets/, (2) enters YYYY/basic/ for each, (3) matches files like jan25pub.zip. Fixed-width
+    .dat inside zip; CSV also at same path as monYYpub.csv (uncompressed ~115 MB). Columns: PRERNWA (weekly
+    usual earnings, outgoing rotation only), PWORWGT (earnings weight), PWSSWGT (final weight), HRMONTH,
+    HRYEAR4, PESEX, PRTAGE, PEEDUCA.'
+  evidence: ''
+  index_url: https://www2.census.gov/programs-surveys/cps/datasets/
+  url_template: ''
+  download_url: https://www2.census.gov/programs-surveys/cps/datasets/2025/basic/jan25pub.zip
+  source_url: https://www.census.gov/data/datasets/time-series/demo/cps/cps-basic.html
+  first_period: 1994-01
+  last_period: 2026-07
+  within_year: continuous across all 12 months
+  rounds: 390
+  sample_size: 60000
+  date_granularity: month
+  date_variable: HRMONTH, HRYEAR4
+  income_variables:
+  - PRERNWA
+  - PTERNWA
+  configured: false
+  not_configured_reason: Files are openly downloadable but directory structure uses nested year/basic/
+    subdirectories and month-name abbreviations (jan/feb/etc) in filenames. The pipeline url_template
+    supports {m} (numeric) and {mm} (zero-padded) but not month abbreviations, and subdir_pattern handles
+    only one nesting level while CPS has two (year/basic/). Requires either pipeline enhancement or a
+    custom scraper.
+  notes: Monthly labor force survey, ~60k households (~130k persons) per month. Earnings (PRERNWA = weekly
+    usual earnings) available ONLY for outgoing rotation groups (months-in-sample 4 and 8, about 1/4 of
+    monthly sample). probe_template confirmed all 73 monthly zip files from 2020-01 through 2026-01 as
+    valid archives. This is the strongest candidate for sub-annual individual earnings microdata in the
+    US.
+- name: CPS Annual Social and Economic Supplement (ASEC)
+  acronym: CPS ASEC
+  institution: U.S. Census Bureau
+  access: auto
+  human_action: ''
+  evidence: inspect_archive listed 4 members in asecpub25csv.zip including pppub25.csv (278 MB, 844 columns)
+  index_url: https://www2.census.gov/programs-surveys/cps/datasets/2025/march/
+  url_template: ''
+  download_url: https://www2.census.gov/programs-surveys/cps/datasets/2025/march/asecpub25csv.zip
+  source_url: https://www.census.gov/data/datasets/time-series/demo/cps/cps-asec.html
+  first_period: '1992'
+  last_period: '2025'
+  within_year: Fielded February-April; income refers to prior calendar year
+  rounds: 34
+  sample_size: 95000
+  date_granularity: year
+  date_variable: None - income refers to prior calendar year
+  income_variables:
+  - ERN_VAL
+  - PTOTVAL
+  - PEARNVAL
+  - A_GRSWK
+  configured: false
+  not_configured_reason: 'Annual survey: fielded once per year in February-April, income data refers to
+    the prior full calendar year. No sub-annual date variable on individual records. Cannot produce within-year
+    shape needed by this pipeline.'
+  notes: Primary US income and poverty survey. The definitive source for annual income distribution. Person
+    file (pppub25.csv) has ERN_VAL (person's total earnings), PTOTVAL (total income), MARSUPWT (supplement
+    weight), A_AGE, A_SEX. One record per person. CSV format with headers.
+- name: Consumer Expenditure Survey Interview (CEX)
+  acronym: CEX
+  institution: U.S. Bureau of Labor Statistics
+  access: auto
+  human_action: ''
+  evidence: 'probe_template: 9/9 periods (2013-2021) returned zip magic bytes at https://www.bls.gov/cex/pumd/data/comma/intrvw{yy}.zip;
+    inspect_archive listed 67 members in intrvw21.zip including quarterly FMLI files with 814 columns'
+  index_url: ''
+  url_template: ''
+  download_url: https://www.bls.gov/cex/pumd/data/comma/intrvw21.zip
+  source_url: https://www.bls.gov/cex/pumd_data.htm
+  first_period: '1984'
+  last_period: '2021'
+  within_year: Continuous quarterly interviews throughout the year
+  rounds: 38
+  sample_size: 6000
+  date_granularity: quarter
+  date_variable: QINTRVMO, QINTRVYR
+  income_variables:
+  - FINCBTAX
+  - FSALARYX
+  - FRRETIRX
+  - OTHRINCX
+  configured: false
+  not_configured_reason: 'Complex multi-file structure: yearly zip contains quarterly FMLI/MEMI/MTBI/ITBI
+    files (e.g. fmli212.csv = Q2 2021). Pipeline would need to extract the correct quarterly FMLI file
+    from within the annual archive. Additionally, URL pattern changed after 2021 - files for 2022-2025
+    are 404 at the known path, suggesting BLS restructured their download directory.'
+  notes: Quarterly household expenditure and income survey. FMLI file is consumer-unit (household) level
+    with FINCBTAX (income before tax), FINLWT21 (final weight), QINTRVMO/QINTRVYR (interview month/year).
+    About 6,000 consumer units per quarter. Has both Interview and Diary components.
+- name: Survey of Income and Program Participation (SIPP)
+  acronym: SIPP
+  institution: U.S. Census Bureau
+  access: auto
+  human_action: ''
+  evidence: list_files confirmed 8 year directories (2018-2025) at https://www2.census.gov/programs-surveys/sipp/data/datasets/;
+    inspect_archive showed pu2024.dta at 3186 MB with 2280 columns
+  index_url: https://www2.census.gov/programs-surveys/sipp/data/datasets/
+  url_template: ''
+  download_url: https://www2.census.gov/programs-surveys/sipp/data/datasets/2024/pu2024_dta.zip
+  source_url: https://www.census.gov/programs-surveys/sipp/data/datasets.html
+  first_period: '2018'
+  last_period: '2025'
+  within_year: Covers January-December of prior year in each annual release
+  rounds: 8
+  sample_size: 50000
+  date_granularity: month
+  date_variable: MONTHCODE (reference month within annual file), SPANEL, SWAVE
+  income_variables:
+  - TPTOTINC
+  - TPEARN
+  - TJOB_EARN
+  configured: false
+  not_configured_reason: Single annual file of 3+ GB covering 12 monthly reference periods. 2280 columns,
+    complex longitudinal panel structure. Pipeline would need special handling for the massive file size
+    and the longitudinal design where persons appear in multiple monthly observations within one file.
+  notes: Redesigned in 2018 as annual cross-sectional release (was previously panel waves). Has monthly
+    reference-period income. Files in SAS, Stata, pipe-delimited formats. Stata file is ~3 GB per year.
+    2280 variables per record.
+- name: American Community Survey PUMS (ACS)
+  acronym: ACS PUMS
+  institution: U.S. Census Bureau
+  access: auto
+  human_action: ''
+  evidence: list_files confirmed 29 year directories (1996-2024) at https://www2.census.gov/programs-surveys/acs/data/pums/
+  index_url: https://www2.census.gov/programs-surveys/acs/data/pums/
+  url_template: ''
+  download_url: ''
+  source_url: https://www.census.gov/programs-surveys/acs/microdata.html
+  first_period: '2005'
+  last_period: '2024'
+  within_year: Continuous fieldwork year-round but published as annual 1-year or 5-year estimates
+  rounds: 20
+  sample_size: 3500000
+  date_granularity: year
+  date_variable: None at person level - annual estimates only
+  income_variables:
+  - WAGP
+  - PINCP
+  - PERNP
+  - SEMP
+  configured: false
+  not_configured_reason: Annual estimates only at PUMS level. No sub-annual date variable for individual
+    records - income refers to past 12 months. Cannot produce within-year shape.
+  notes: 'Largest US household survey (~3.5M persons/year). Split by state on FTP in CSV and SAS. Person
+    income: WAGP (wages), PINCP (total personal income), PERNP (total earnings). Weight: PWGTP. Annual
+    only at microdata level.'
+- name: Panel Study of Income Dynamics (PSID)
+  acronym: PSID
+  institution: University of Michigan Institute for Social Research
+  access: registration
+  human_action: Register at psidonline.isr.umich.edu, agree to Conditions of Use (prohibits redistribution),
+    navigate to Data Center, select variables of interest (e.g. total family income, head labor income),
+    choose years, download custom extract in SAS/Stata/CSV format.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://psidonline.isr.umich.edu/
+  first_period: '1968'
+  last_period: '2023'
+  within_year: Biennial since 1997 (was annual 1968-1997); income refers to prior year
+  rounds: 40
+  sample_size: 10000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - total_family_income
+  - head_labor_income
+  - wife_labor_income
+  configured: false
+  not_configured_reason: Registration required at psidonline.isr.umich.edu. Data cannot be redistributed
+    per Conditions of Use. Biennial frequency since 1997. Income is annual recall referring to prior year.
+    No sub-annual date.
+  notes: World's longest-running household panel (since 1968). ~10,000 families tracked across generations.
+    Rich longitudinal data on income, wealth, employment, health. Biennial frequency and registration/redistribution
+    restrictions make it unsuitable for this pipeline.
+- name: National Longitudinal Surveys (NLS)
+  acronym: NLS
+  institution: U.S. Bureau of Labor Statistics
+  access: registration
+  human_action: Create free account at nlsinfo.org/investigator. Select cohort (NLSY79 for persons born
+    1957-64, or NLSY97 for 1980-84). Use variable search to find income measures. Build custom extract
+    and download.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.nlsinfo.org/
+  first_period: '1979'
+  last_period: '2022'
+  within_year: Biennial for recent rounds of both cohorts
+  rounds: 30
+  sample_size: 9000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - varies by cohort and round
+  configured: false
+  not_configured_reason: Requires account at NLS Investigator (nlsinfo.org). Cohort-based longitudinal
+    design following specific birth cohorts (NLSY79, NLSY97), not a nationally representative cross-section
+    of the current population. Annual/biennial rounds without sub-annual income dating.
+  notes: Longitudinal cohort surveys. NLSY79 (~12,000 persons born 1957-64) and NLSY97 (~9,000 born 1980-84).
+    Follows same individuals over decades. Not suitable for population-representative cross-sectional
+    income measurement.
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

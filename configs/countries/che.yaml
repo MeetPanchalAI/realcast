@@ -1,0 +1,52 @@
+iso3: CHE
+iso2: CH
+name: Switzerland
+currency: CHF
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.CH.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/IFS
+  notes: 'Quarterly nominal GDP, seasonally adjusted, in millions CHF. Probed: 121 observations 1995Q1-2025Q1,
+    latest ~209,668 million CHF/quarter = ~838 billion CHF/year which matches Switzerland''s GDP.'
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank World Development Indicators
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: 'Annual nominal GDP in CHF. Probed: 66 observations 1960-2025, latest ~867 billion CHF for 2025,
+    consistent with quarterly series.'
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank World Development Indicators
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: 'Annual population count. Probed: 66 observations 1960-2025, latest ~9.09 million persons for
+    2025.'
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.CH.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/IFS
+  notes: 'Monthly consumer price index, all items. Probed: 847 observations 1955-01 to 2025-07, latest
+    values around 106.'
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

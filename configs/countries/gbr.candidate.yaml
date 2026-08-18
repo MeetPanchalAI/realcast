@@ -1,0 +1,320 @@
+iso3: GBR
+iso2: GB
+name: United Kingdom
+currency: GBP
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.GB.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF IFS
+  source_url: https://db.nomics.world/IMF/IFS/Q.GB.NGDP_SA_XDC
+  notes: Quarterly nominal GDP, seasonally adjusted, in millions GBP. 281 obs from 1955Q1 to 2025Q1. Latest
+    Q1 2025 = 738,159m GBP.
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank WDI
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN?locations=GB
+  notes: Annual nominal GDP in GBP. 66 obs from 1960 to 2025. Latest 2025 = ~3.04 trillion GBP.
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank WDI
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GB
+  notes: Total population. 66 obs from 1960 to 2025. Latest 2025 = ~69.5 million.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.GB.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF IFS
+  source_url: https://db.nomics.world/IMF/IFS/M.GB.PCPI_IX
+  notes: Monthly CPI All items index. 847 obs from 1955-01 to 2025-07. Latest Jul 2025 = 153.7.
+surveys: []
+survey_catalog:
+- name: Labour Force Survey (LFS) / Quarterly Labour Force Survey (QLFS)
+  acronym: LFS
+  institution: Office for National Statistics (ONS)
+  access: registration
+  human_action: Register at https://beta.ukdataservice.ac.uk/myaccount/register (requires institutional
+    affiliation). Accept End User Licence Agreement. Search for quarterly LFS person-level datasets (e.g.
+    SN 9323 for Jul-Sep 2024, SN 9388 for Jan-Mar 2025). Add to account and download SPSS/Stata/tab-delimited
+    files. Each quarter is a separate study number.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://datacatalogue.ukdataservice.ac.uk/series/series/2000026
+  first_period: 1992Q1
+  last_period: 2025Q1
+  within_year: continuous across all weeks, released as calendar quarters (Jan-Mar, Apr-Jun, Jul-Sep,
+    Oct-Dec)
+  rounds: 130
+  sample_size: 37000
+  date_granularity: quarter
+  date_variable: REFWEEKM, REFWEEKY
+  income_variables:
+  - GRSSWK
+  configured: false
+  not_configured_reason: Requires registration with UK Data Service under End User Licence Agreement.
+    Cannot be fetched unattended without credentials. Best candidate if registration were available.
+  notes: 'Primary UK labour force survey. Person-level, quarterly cross-sectional datasets. GRSSWK = gross
+    weekly pay of employees (nominal GBP). Weight: PWT18. ~37,000 households per quarter (~80,000 individuals).
+    Calendar quarters since 2006. Interview reference week recorded (REFWEEKM/REFWEEKY). Safeguarded access
+    (standard EUL).'
+- name: Family Resources Survey (FRS)
+  acronym: FRS
+  institution: Department for Work and Pensions / ONS
+  access: registration
+  human_action: 'Register at UK Data Service. Safeguarded version: SN 5291. Secure Access version: SN
+    9256 (requires DEA Accredited Researcher status and Secure Lab). Accept EUL, add to account, download.'
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.ons.gov.uk/surveys/informationforhouseholdsandindividuals/householdandindividualsurveys/familyresourcessurvey
+  first_period: '1994'
+  last_period: '2024'
+  within_year: continuous April to March (financial year), but records in released data have no month/quarter
+    variable
+  rounds: 30
+  sample_size: 17000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - INDINC
+  - HHINC
+  - NINDINC
+  configured: false
+  not_configured_reason: Requires UK Data Service registration. Records dated only to financial year in
+    released microdata — no within-year date variable, so cannot construct sub-annual series.
+  notes: UK primary official household income survey. ~17,000 households per year. Gross and net income
+    at individual, benefit unit and household level. Weekly income amounts. Continuous fieldwork but data
+    released as single annual file per financial year.
+- name: Living Costs and Food Survey (LCF)
+  acronym: LCF
+  institution: ONS / Defra
+  access: registration
+  human_action: Register at UK Data Service, accept EUL, download study SN 9468 (2023-24) or equivalent
+    year.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.ons.gov.uk/peoplepopulationandcommunity/personalandhouseholdfinances/incomeandwealth/methodologies/livingcostsandfoodsurvey
+  first_period: '2008'
+  last_period: '2024'
+  within_year: continuous April to March (financial year), records released without month variable
+  rounds: 17
+  sample_size: 5000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - P550tp
+  - P389p
+  configured: false
+  not_configured_reason: Requires UK Data Service registration (safeguarded access). Records dated to
+    financial year only. Small sample (~5,000 households) makes sub-annual estimates unreliable.
+  notes: Successor to Family Expenditure Survey. Primary source for CPI basket weights and household expenditure
+    patterns. About 5,000 responding households per year. Expenditure recorded via 2-week diary.
+- name: Understanding Society (UK Household Longitudinal Study, UKHLS)
+  acronym: UKHLS
+  institution: University of Essex / Institute for Social and Economic Research
+  access: registration
+  human_action: Register at UK Data Service (https://beta.ukdataservice.ac.uk/myaccount/register). Accept
+    EUL. Navigate to study SN 6614 (EUL version, Waves 1-15, 2009-2024). Add to account and download.
+    Available in SPSS, Stata and tab-delimited.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.understandingsociety.ac.uk/documentation/access-data/
+  first_period: '2009'
+  last_period: '2024'
+  within_year: continuous fieldwork across all 12 months; each wave spans ~24 months; interview month
+    recorded per person
+  rounds: 15
+  sample_size: 40000
+  date_granularity: month
+  date_variable: intdatm_dv, intdaty_dv
+  income_variables:
+  - fimnnet_dv
+  - fimngrs_dv
+  - fihhmnnet1_dv
+  configured: false
+  not_configured_reason: Requires UK Data Service registration (EUL). Panel survey with complex rotating
+    design — each wave spans 24 months making cross-sectional time series extraction non-trivial.
+  notes: UK primary longitudinal household panel study. Succeeds BHPS (1991-2009). ~40,000 households
+    in original sample. Individual-level income variables derived monthly (gross and net). Has interview
+    month. Rotating panel design complicates cross-sectional aggregation.
+- name: Annual Survey of Hours and Earnings (ASHE)
+  acronym: ASHE
+  institution: ONS
+  access: registration
+  human_action: Apply for ONS Secure Research Service (SRS) access at https://www.ons.gov.uk/aboutus/whatwedo/statistics/requestingstatistics/secureresearchservice.
+    Requires accredited researcher training, institutional approval, project approval. Access via Secure
+    Lab only.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.ons.gov.uk/ashe
+  first_period: '1997'
+  last_period: '2025'
+  within_year: April pay period only (one snapshot per year)
+  rounds: 28
+  sample_size: 300000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - GPAY
+  - BPAY
+  - GFACT
+  configured: false
+  not_configured_reason: Secure Access only (SN 6689) — requires DEA Accredited Researcher status and
+    ONS Secure Research Service. Only one observation per year (April pay period). Cannot provide sub-annual
+    variation.
+  notes: 'Largest UK earnings survey: 1% of employees (~300k records), employer-reported. Very accurate
+    on wages. But only April pay period, so one annual observation. Aggregate tables freely available
+    from ONS and Nomis.'
+- name: Households Below Average Income (HBAI)
+  acronym: HBAI
+  institution: Department for Work and Pensions
+  access: registration
+  human_action: Apply for Secure Access at UK Data Service. Requires DEA Accredited Researcher status,
+    Safe Researcher Training, institutional approval, and Secure Lab access.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://datacatalogue.ukdataservice.ac.uk/series/series/2000022
+  first_period: '1994'
+  last_period: '2024'
+  within_year: continuous April to March (same fieldwork as FRS), records dated to financial year only
+  rounds: 30
+  sample_size: 17000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - S_OE_EHCINCOME
+  - TOTINC
+  configured: false
+  not_configured_reason: Secure Access only (SN 7196). Records dated to financial year only. Derived from
+    FRS data, not independent.
+  notes: DWP official analysis of income distribution, derived from FRS microdata. Equivalised household
+    income. Used for official poverty and inequality statistics.
+- name: Survey of Personal Incomes (SPI) - Public Use Tape
+  acronym: SPI
+  institution: HM Revenue and Customs
+  access: registration
+  human_action: Register at UK Data Service, accept EUL, download study SN 9422 (2022-23 Public Use Tape).
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://datacatalogue.ukdataservice.ac.uk/studies/study/9422
+  first_period: '1995'
+  last_period: '2023'
+  within_year: full tax year April to April — one annual observation
+  rounds: 28
+  sample_size: 700000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - TOTEMPL
+  - TOTPAY
+  configured: false
+  not_configured_reason: Requires UK Data Service registration (EUL). Records dated to tax year only —
+    annual. Administrative tax data covering taxpayers only, excludes low-income population.
+  notes: Administrative data from HMRC tax records. Public Use Tape is anonymised sample of taxpayers
+    (~700k records). Annual only. Not a household survey — individual taxpayers.
+- name: Wealth and Assets Survey (WAS)
+  acronym: WAS
+  institution: ONS
+  access: registration
+  human_action: Register at UK Data Service, accept EUL, download SN 7215.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://datacatalogue.ukdataservice.ac.uk/series/series/2000056
+  first_period: '2006'
+  last_period: '2022'
+  within_year: biennial waves, each spanning approximately 2 years of fieldwork
+  rounds: 8
+  sample_size: 20000
+  date_granularity: wave
+  date_variable: ''
+  income_variables:
+  - DVTOTGIRR
+  - HHINCOME
+  configured: false
+  not_configured_reason: Only 8 rounds since 2006 (biennial). Records dated to wave only. Focus is wealth
+    not income. Requires UK Data Service EUL registration.
+  notes: GB longitudinal survey of household wealth. ~20,000 households per wave. Biennial. Wealth-focused,
+    not suitable for income time series.
+- name: English Housing Survey (EHS)
+  acronym: EHS
+  institution: Ministry of Housing, Communities and Local Government
+  access: registration
+  human_action: Register at UK Data Service, accept EUL, download study e.g. SN 9230 (2021-22 household
+    data).
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.gov.uk/guidance/english-housing-survey-datasets-and-bespoke-analysis
+  first_period: '2008'
+  last_period: '2023'
+  within_year: continuous April to March (financial year)
+  rounds: 16
+  sample_size: 13000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - HHincome
+  configured: false
+  not_configured_reason: Requires UK Data Service registration. Records dated to financial year only.
+    England only (not UK-wide). Housing-focused.
+  notes: England-only continuous national survey on housing conditions and circumstances. ~13,000 households
+    per year. Income collected but secondary to housing focus.
+- name: Annual Population Survey (APS)
+  acronym: APS
+  institution: ONS
+  access: registration
+  human_action: 'Register at UK Data Service. Secure Access version: SN 6721 (2004-2024). Accept EUL.'
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.nomisweb.co.uk/articles/1443.aspx
+  first_period: '2004'
+  last_period: '2024'
+  within_year: rolling 12-month datasets combining LFS with local authority boosts
+  rounds: 20
+  sample_size: 320000
+  date_granularity: quarter
+  date_variable: REFWEEKY, REFWEEKM
+  income_variables:
+  - GRSSWK
+  configured: false
+  not_configured_reason: Requires UK Data Service registration. Derived from LFS plus boosts — not independent
+    from LFS. Rolling 12-month datasets overlap.
+  notes: Combines LFS with additional boosts for ~320k persons. Same earnings variable (GRSSWK) as LFS.
+    Designed for local area estimates. Not independent from LFS.
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

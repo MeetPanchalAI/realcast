@@ -1,0 +1,53 @@
+iso3: IDN
+iso2: ID
+name: Indonesia
+currency: IDR
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.ID.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Quarterly nominal GDP, seasonally adjusted, in millions of IDR. 141 observations from 1990Q1
+    to 2025Q1. Latest value ~5.76e9 (millions IDR). Preferred over NSA series which only starts from 2008.
+gdp_annual:
+  provider: dbnomics
+  code: IMF/IFS/A.ID.NGDP_XDC
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu_millions
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Annual nominal GDP in millions of IDR. 17 observations from 2008 to 2024. Latest value 22.1e9
+    (millions IDR) = ~22.1 quadrillion IDR. World Bank NY.GDP.MKTP.CN returned 400 error so using IMF/IFS
+    instead.
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: Total population from World Bank. 66 observations from 1960 to 2025. Latest value ~285.7 million
+    persons.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.ID.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Monthly Consumer Price Index, all items. 691 observations from 1968-01 to 2025-07. Latest value
+    ~177. Long history useful for deflation.
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

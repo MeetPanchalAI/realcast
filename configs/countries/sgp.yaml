@@ -1,0 +1,50 @@
+iso3: SGP
+iso2: SG
+name: Singapore
+currency: SGD
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.SG.NGDP_NSA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Quarterly nominal GDP, unadjusted. Latest value ~188K million SGD for 2024Q4, consistent with
+    annual GDP ~765 billion. No seasonally adjusted nominal series exists for Singapore.
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: Annual nominal GDP in current SGD. Latest value ~765 billion SGD for 2024, consistent with quarterly
+    series (sum of ~183K+182K+188K million = ~733K million for Q2-Q4 2024).
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: Total population. Latest value ~6.0 million for 2024, which is correct for Singapore.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.SG.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Monthly CPI, all items. Index value ~134 as of mid-2025. Long history from 1961.
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

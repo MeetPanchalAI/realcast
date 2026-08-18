@@ -1,0 +1,50 @@
+iso3: NLD
+iso2: NL
+name: Netherlands
+currency: EUR
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.NL.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Probed: 122 observations from 1995Q1 to 2025Q2, latest value ~292,872 million EUR. Netherlands
+    annual GDP is ~1.12 trillion EUR, so ~280-290K million/quarter is correct magnitude for millions.'
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: 'Probed: 66 observations from 1960 to 2025, latest value ~1.18 trillion EUR. Values in plain
+    LCU.'
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: 'Probed: 66 observations from 1960 to 2025, latest value ~18 million persons.'
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.NL.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Probed: 823 observations from 1957-01 to 2025-07, latest value ~148. All-items CPI index.'
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

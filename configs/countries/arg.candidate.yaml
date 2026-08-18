@@ -1,0 +1,216 @@
+iso3: ARG
+iso2: AR
+name: Argentina
+currency: ARS
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.AR.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://db.nomics.world/IMF/IFS/Q.AR.NGDP_SA_XDC
+  notes: Quarterly nominal GDP, seasonally adjusted, millions ARS. 85 observations from 2004Q1 to 2025Q1.
+    Latest value ~198M (millions) = 198 trillion ARS.
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank WDI
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN?locations=AR
+  notes: Annual nominal GDP in ARS (plain units). 2024 ~584 trillion ARS, 2025 ~848 trillion ARS.
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank WDI
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL?locations=AR
+  notes: Total population. 2025 ~45.85M.
+cpi:
+  provider: dbnomics
+  code: IMF/CPI/M.AR.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF CPI
+  source_url: https://db.nomics.world/IMF/CPI/M.AR.PCPI_IX
+  notes: 'Monthly CPI all items index. 104 obs from 2016-12 to 2025-07. Latest ~9024. NOTE: starts Dec
+    2016, hence cpi_base_period set to 2017.'
+surveys:
+- name: EPH
+  measure: household_income
+  date_assignment: interview_quarter
+  income_basis: net
+  income_unit: per_capita
+  reference_period: monthly
+  index_url: ''
+  file_pattern: ''
+  url_template: https://www.indec.gob.ar/ftp/cuadros/menusuperior/eph/EPH_usu_{q}_Trim_{y}_txt.zip
+  period_start: 2017Q2
+  period_end: 2025Q2
+  local_dir: ''
+  file_format: csv
+  value_column: IPCF
+  weight_column: PONDIH
+  date_column: ANO4,TRIMESTRE
+  demographic_columns:
+  - CH04
+  - CH06
+  column_spec: {}
+  avg_interview_day: 15
+  access_tier: open
+  source_url: https://www.indec.gob.ar/indec/web/Institucional-Indec-BasesDeDatos
+  notes: EPH Continua individual-level microdata. IPCF = ingreso per capita familiar (per-capita household
+    income). PONDIH = household income weight. CSV with semicolon delimiter. 33 quarters confirmed via
+    probe_template from 2017Q2 to 2025Q2. One row per person; IPCF is per-capita so no household-size
+    bias. CH04=sex, CH06=age for demographic raking. Each archive contains usu_individual_T{q}{yy}.txt
+    and usu_hogar_T{q}{yy}.txt; the individual file is larger and is parsed by default.
+survey_catalog:
+- name: Encuesta Permanente de Hogares (EPH) Continua
+  acronym: EPH
+  institution: INDEC
+  access: auto
+  human_action: ''
+  evidence: 'probe_template: 33/33 periods from 2017Q2..2025Q2 returned zip magic bytes; inspect_archive
+    on 2024Q1 listed 2 members with CSV columns'
+  index_url: ''
+  url_template: https://www.indec.gob.ar/ftp/cuadros/menusuperior/eph/EPH_usu_{q}_Trim_{y}_txt.zip
+  download_url: https://www.indec.gob.ar/ftp/cuadros/menusuperior/eph/EPH_usu_1_Trim_2024_txt.zip
+  source_url: https://www.indec.gob.ar/indec/web/Institucional-Indec-BasesDeDatos
+  first_period: 2017Q2
+  last_period: 2025Q2
+  within_year: continuous across all weeks, every quarter
+  rounds: 33
+  sample_size: 46086
+  date_granularity: quarter
+  date_variable: ANO4, TRIMESTRE
+  income_variables:
+  - P21
+  - P47T
+  - ITF
+  - IPCF
+  configured: true
+  not_configured_reason: ''
+  notes: 'Argentina''s main continuous labour force survey. Quarterly microdata from 31 urban agglomerations
+    (~70% of urban population). Record-level with person and household files. Income variables: P21 (principal
+    labour income), P47T (total individual income), ITF (total family income), IPCF (per-capita family
+    income). We use IPCF to avoid household-size bias.'
+- name: EPH Puntual (legacy, 1995-2003)
+  acronym: EPH Puntual
+  institution: INDEC
+  access: unknown
+  human_action: ''
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.indec.gob.ar/indec/web/Institucional-Indec-bases_de_datos_eph_amp
+  first_period: '1995'
+  last_period: '2003'
+  within_year: May and October waves only
+  rounds: 16
+  date_granularity: wave
+  date_variable: ''
+  income_variables:
+  - P21
+  - P47T
+  - ITF
+  - IPCF
+  configured: false
+  not_configured_reason: Superseded by EPH Continua in 2003. Biannual waves (May/October), different methodology.
+    Microdata for some waves available on the old INDEC site but not confirmed fetchable from current
+    URLs. The EPH Continua covers 2017+ which overlaps with our CPI series start.
+  notes: Legacy biannual format. Different sampling design and questionnaire from EPH Continua.
+- name: EPH Total Urbano (formerly EAHU)
+  acronym: EPH-TU / EAHU
+  institution: INDEC
+  access: unknown
+  human_action: Navigate to INDEC Bases de Datos page, look under 'EPH Total Urbano' section. Files may
+    be available for download. Naming convention may differ from standard EPH template.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.indec.gob.ar/indec/web/Institucional-Indec-BasesDeDatos
+  first_period: '2016'
+  last_period: '2023'
+  within_year: Q3 only
+  rounds: 8
+  date_granularity: quarter
+  date_variable: ANO4, TRIMESTRE
+  income_variables:
+  - IPCF
+  - ITF
+  - P21
+  - P47T
+  configured: false
+  not_configured_reason: Annual survey conducted only in Q3 of each year since 2010 (extended coverage
+    to all urban areas ≥2000 inhabitants). Only ~10 rounds total. probe_template did not find files at
+    the expected URL. Available from 2016-2023 per web search but naming convention unconfirmed. With
+    only one observation per year and uncertain access, EPH Continua is preferred.
+  notes: Extension of EPH to all urban areas with 2000+ inhabitants. One round per year (3rd trimester).
+    Formerly called EAHU (Encuesta Anual de Hogares Urbanos) from 2010-2014.
+- name: Encuesta Nacional de Gastos de los Hogares (ENGHo)
+  acronym: ENGHo
+  institution: INDEC
+  access: unknown
+  human_action: Navigate to https://www.indec.gob.ar/indec/web/Nivel4-Tema-4-45-151, look for 'Base de
+    datos' links. Documentation at https://www.indec.gob.ar/ftp/cuadros/menusuperior/engho/. Pipe-delimited
+    text files with UTF-8 encoding.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.indec.gob.ar/indec/web/Nivel4-Tema-4-45-151
+  first_period: '1996'
+  last_period: '2018'
+  within_year: continuous across all months of fieldwork year (Oct 2017 - Nov 2018 for latest)
+  rounds: 4
+  sample_size: 45000
+  date_granularity: month
+  date_variable: ''
+  income_variables:
+  - ingresos
+  configured: false
+  not_configured_reason: Conducted approximately every 5 years (1996-97, 2004-05, 2012-13, 2017-18). Only
+    4 rounds total. Not a continuous series. The 2017-18 round spans October 2017 to November 2018. Too
+    few rounds for a sub-annual series. Also, server does not support range requests so archive could
+    not be inspected.
+  notes: 'National household expenditure and income survey. ~45,000 households. Provides the basket for
+    CPI weights. Available rounds: 1996-97, 2004-05, 2012-13, 2017-18. Records are dated to month of interview.
+    Rich income and expenditure detail but too infrequent for this pipeline.'
+- name: SEDLAC (CEDLAS/World Bank harmonized microdata)
+  acronym: SEDLAC
+  institution: CEDLAS (Universidad Nacional de La Plata) / World Bank
+  access: registration
+  human_action: Register at World Bank Microdata Library or contact sedlac@cedlas.org for underlying harmonized
+    microdata files.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.cedlas.econo.unlp.edu.ar/wp/en/estadisticas/sedlac/
+  first_period: ''
+  last_period: ''
+  within_year: ''
+  date_granularity: quarter
+  date_variable: ''
+  income_variables: []
+  configured: false
+  not_configured_reason: Not an original survey but harmonized versions of EPH. Available only as aggregate
+    tables publicly; microdata requires World Bank registration. Since original EPH microdata is freely
+    available, this adds no value for our pipeline.
+  notes: Harmonized household survey database for Latin America. Uses EPH as its Argentina source. Published
+    as aggregate statistics (Excel tables) publicly; record-level data behind registration.
+cross_checks: {}
+cpi_base_period: '2017'
+reviewed_by: ''
+reviewed_on: ''

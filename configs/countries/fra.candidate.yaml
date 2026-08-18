@@ -1,0 +1,305 @@
+iso3: FRA
+iso2: FR
+name: France
+currency: EUR
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.FR.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/regular.aspx?key=61545855
+  notes: 'IMF IFS quarterly nominal GDP, seasonally adjusted, in millions EUR. 182 obs from 1980Q1. Latest:
+    743634.3 for 2025Q2. Probed successfully.'
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank National Accounts
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN?locations=FR
+  notes: 'World Bank annual nominal GDP in EUR. Latest: 2.98 trillion for 2025. Probed successfully.'
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL?locations=FR
+  notes: 'World Bank total population. Latest: 68.7 million for 2025. Probed successfully.'
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.FR.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/regular.aspx?key=61545855
+  notes: 'IMF IFS monthly CPI all items index. 847 obs from 1955-01. Latest: 128.4 for 2025-07. Probed
+    successfully.'
+surveys: []
+survey_catalog:
+- name: Enquête Emploi en Continu (EEC) - Fichier Détail
+  acronym: EEC
+  institution: INSEE
+  access: scrape_required
+  human_action: Files can be downloaded from each year's INSEE statistics page (e.g. https://www.insee.fr/fr/statistiques/8632441
+    for 2024). The URL changes per year with a different statistics page ID. Each year requires clicking
+    through the page to find the CSV or Parquet download link. No stable directory listing exists. The
+    INSEE server blocks HTTP range requests (returns 500).
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.insee.fr/fr/statistiques/8632441
+  first_period: '2003'
+  last_period: '2024'
+  within_year: Continuous fieldwork across all weeks of the year. Public file pools all quarters into
+    one annual file.
+  rounds: 22
+  sample_size: 353420
+  date_granularity: year
+  date_variable: None in post-2021 public file (annual file only)
+  income_variables: []
+  configured: false
+  not_configured_reason: The public fichier détail (post-2021 refonte) carries only annual data with an
+    annual weight (EXTRIAN). No quarter/TRIM variable, no income/wage variable in the 83-variable file.
+    The data are expressed as annual average. Quarterly micro-data are only available via CASD (restricted).
+    Pre-2021 editions (2003-2020) had TRIM and wage variables but that series ended.
+  notes: 'The EEC is France''s Labour Force Survey (LFS equivalent). Continuous since 2003, conducted
+    every week. ~350,000 persons/year. Weight: EXTRIAN. Post-2021 refonte dropped TRIM and wage variables
+    from public file. The 2019-2020 editions had 124 variables including TRIM and SALRED (salary) but
+    these are discontinued. Quarterly data requires passage through comité du secret and access via CASD.'
+- name: Enquête Emploi en Continu - Fichier Trimestriel (CASD)
+  acronym: EEC-T
+  institution: INSEE / CASD
+  access: request
+  human_action: Submit a research project proposal to the comité du secret statistique. If approved, access
+    quarterly files via the CASD secure remote desktop (https://www.casd.eu). Requires institutional affiliation.
+    Process takes 2-6 months.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.insee.fr/fr/metadonnees/source/serie/s1223
+  first_period: 2003Q1
+  last_period: 2024Q4
+  within_year: Quarterly sub-samples, each quarter has its own weight
+  rounds: 88
+  sample_size: 88000
+  date_granularity: quarter
+  date_variable: TRIM (quarter)
+  income_variables:
+  - SALRED
+  - wages
+  configured: false
+  not_configured_reason: Quarterly micro-data file is only available through CASD (Centre d'Accès Sécurisé
+    aux Données) after passing the comité du secret. Cannot be downloaded unattended.
+  notes: The quarterly file has TRIM variable and income data, but is restricted. This is the full-detail
+    version researchers use.
+- name: Base Tous Salariés (BTS) - Fichier Détail
+  acronym: BTS
+  institution: INSEE
+  access: scrape_required
+  human_action: Download from each year's INSEE statistics page (e.g. https://www.insee.fr/fr/statistiques/8730395
+    for 2023). Large files (~1 GB zipped). URL changes each year. INSEE blocks range requests.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.insee.fr/fr/statistiques/8730395
+  first_period: '2009'
+  last_period: '2023'
+  within_year: 'Annual: consolidates all employment spells in a calendar year into one record per job
+    posting'
+  rounds: 15
+  sample_size: 25000000
+  date_granularity: year
+  date_variable: None - annual file only
+  income_variables:
+  - SNHC (salaire net horaire)
+  - SNBHC (salaire net des primes horaire)
+  - S_BRUT (salaire brut)
+  configured: false
+  not_configured_reason: Annual administrative data on all salaried workers. Contains wages (net/gross
+    monthly salary) but is dated only to the year - no within-year variable. Each file is one year's consolidated
+    employment spells. Cannot provide sub-annual shape needed by this pipeline.
+  notes: 'Successor to DADS since 2017. Exhaustive source covering all 25 million salaried workers in
+    France. Fichier postes: one row per job-establishment pair. Contains detailed wage data (net, gross,
+    hourly). Published annually ~18 months after reference year.'
+- name: Enquête Revenus Fiscaux et Sociaux (ERFS)
+  acronym: ERFS
+  institution: INSEE / DGFiP / CNAF / CNAV / CCMSA
+  access: request
+  human_action: 'Request access via comité du secret statistique or Quételet-Progedo (for researchers:
+    https://data.progedo.fr). Non-researchers must contact INSEE Info Service. Approval via comité du
+    secret takes 2-6 months.'
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.insee.fr/fr/metadonnees/source/serie/s1231
+  first_period: '1996'
+  last_period: '2022'
+  within_year: 'Annual: matches EEC Q4 sample to fiscal year tax returns'
+  rounds: 27
+  sample_size: 50000
+  date_granularity: year
+  date_variable: Annual only
+  income_variables:
+  - Revenu disponible
+  - Niveau de vie
+  - Salaires nets
+  configured: false
+  not_configured_reason: Restricted access (CASD/Quételet-Progedo for researchers). Annual data only -
+    built by matching Q4 EEC respondents to fiscal declarations. No sub-annual dating. Even if accessible,
+    year-only dating makes it unusable for this pipeline.
+  notes: France's primary income inequality source. Combines EEC survey data with administrative tax records
+    (DGFiP) and social transfers (CNAF, CNAV, CCMSA). Produces official poverty and inequality statistics.
+    Annual, 1996-2022.
+- name: Statistiques sur les Ressources et Conditions de Vie (SRCV / EU-SILC)
+  acronym: SRCV
+  institution: INSEE
+  access: request
+  human_action: Request via CASD (https://www.casd.eu) after comité du secret approval, or via Quételet-Progedo
+    for FPR files. Scientific use files available via Eurostat for accredited researchers.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.insee.fr/fr/metadonnees/source/serie/s1220
+  first_period: '2004'
+  last_period: '2023'
+  within_year: Annual fieldwork (spring), income data refer to previous calendar year
+  rounds: 20
+  sample_size: 12000
+  date_granularity: year
+  date_variable: Annual only
+  income_variables:
+  - Revenu disponible du ménage
+  - Revenus d'activité
+  configured: false
+  not_configured_reason: Restricted access (CASD/Quételet-Progedo). Annual panel. Income variables refer
+    to the previous calendar year. No sub-annual dating.
+  notes: French component of EU-SILC. Panel survey following households over 4 years. Longitudinal + cross-sectional
+    files. ~12,000 households/year. Primary source for European poverty comparisons.
+- name: Enquête Budget de Famille (BDF)
+  acronym: BDF
+  institution: INSEE
+  access: request
+  human_action: Request via Quételet-Progedo (https://data.progedo.fr) or CASD for more detailed versions.
+    Must be researcher with accredited project.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.insee.fr/fr/metadonnees/source/serie/s1194
+  first_period: '1979'
+  last_period: '2017'
+  within_year: Fieldwork over ~12 months for each wave
+  rounds: 8
+  sample_size: 16000
+  date_granularity: wave
+  date_variable: Wave identifier only
+  income_variables:
+  - Revenus d'activité
+  - Revenus totaux du ménage
+  configured: false
+  not_configured_reason: 'Conducted every ~5 years (latest: 2017, next: 2024-2026). Too infrequent for
+    a sub-annual series. Restricted access. No sub-annual dating.'
+  notes: 'Comprehensive household expenditure survey. Covers all spending categories + income. Used for
+    CPI weights. Roughly quinquennial: 1979, 1984, 1989, 1995, 2000, 2006, 2011, 2017. Next wave fieldwork
+    2024-2026.'
+- name: EU-LFS Public Microdata (Eurostat)
+  acronym: EU-LFS-PUF
+  institution: Eurostat
+  access: registration
+  human_action: 'Register on Eurostat microdata access portal. Public use files available after registration.
+    For scientific use files (unperturbed): submit research project proposal via Eurostat.'
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://ec.europa.eu/eurostat/web/microdata/public-microdata/labour-force-survey
+  first_period: 2009Q1
+  last_period: 2024Q4
+  within_year: Quarterly files available
+  rounds: 64
+  sample_size: 80000
+  date_granularity: quarter
+  date_variable: REFYEAR, REFQUARTER
+  income_variables:
+  - INCDECIL (income decile, perturbed)
+  configured: false
+  not_configured_reason: 'Eurostat explicitly states: ''Public microdata cannot be used for statistical
+    inference about the wider population.'' Weights are perturbed with noise, variables globally recoded.
+    Not suitable for estimating wage distributions.'
+  notes: EU-wide harmonised labour force survey public use files. France participates. Quarterly files
+    exist but weights have noise added and variables are globally recoded. Only income deciles available,
+    not actual amounts. Cannot be used for inference.
+- name: Enquête Patrimoine / History of Wealth Survey
+  acronym: Patrimoine
+  institution: INSEE
+  access: request
+  human_action: Request access via CASD or Quételet-Progedo.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.insee.fr/fr/metadonnees/source/serie/s1184
+  first_period: '1986'
+  last_period: '2021'
+  within_year: Fieldwork spread over several months per wave
+  rounds: 7
+  sample_size: 15000
+  date_granularity: wave
+  date_variable: Wave only
+  income_variables:
+  - Patrimoine brut
+  - Patrimoine net
+  - Revenus (limited)
+  configured: false
+  not_configured_reason: Conducted every ~6 years (2004, 2010, 2015, 2020-21). Too infrequent. Restricted
+    access. No sub-annual dating. Wealth survey, not income.
+  notes: Wealth survey covering all household assets (financial, real estate, professional). Income data
+    limited; primarily a wealth source. Roughly sexennial.
+- name: Enquête Emploi en Continu (EEC) - Fichier via Quételet-Progedo
+  acronym: EEC-FPR
+  institution: INSEE / Progedo-ADISP
+  access: registration
+  human_action: 'Register on https://data.progedo.fr. Must be affiliated with a research institution (university,
+    CNRS, etc.). Create account, search for ''Enquête Emploi en continu'', add to cart, submit access
+    request. Typical approval: 1-4 weeks.'
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://data.progedo.fr/series/adisp/enquete-emploi-enquete-emploi-en-continu-ee-eec
+  first_period: '2003'
+  last_period: '2024'
+  within_year: Annual FPR file with quarterly identifier
+  rounds: 22
+  sample_size: 350000
+  date_granularity: quarter
+  date_variable: TRIM (quarter of interview)
+  income_variables:
+  - SALRED (salary)
+  - wage variables
+  configured: false
+  not_configured_reason: FPR (fichier de production et de recherche) available annually via Quételet-Progedo
+    for researchers. Contains quarterly identifier and more variables than public file. But requires researcher
+    status and registration on data.progedo.fr.
+  notes: The FPR is an intermediate-detail version between the public file and the CASD file. Available
+    to accredited researchers via Progedo-ADISP. Annual release, contains TRIM variable for quarter identification
+    and wage data. This is the most promising path for a future pipeline extension if researcher registration
+    can be automated.
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

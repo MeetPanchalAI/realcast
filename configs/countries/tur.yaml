@@ -1,0 +1,53 @@
+iso3: TUR
+iso2: TR
+name: Turkey
+currency: TRY
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.TR.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Quarterly nominal GDP, seasonally adjusted, in millions of TRY. Probed successfully with 109
+    observations from 1998Q1 to 2025Q1. Latest value ~13 million which is consistent with millions of
+    TRY for quarterly GDP.
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: Annual nominal GDP in local currency (TRY). Probed successfully with 66 observations from 1960
+    to 2025. Latest value ~63 trillion TRY for 2025, consistent with plain LCU.
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: Annual total population. Probed successfully with 66 observations from 1960 to 2025. Latest value
+    ~85.9 million persons for 2025.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.TR.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Monthly consumer price index, all items. Probed successfully with 847 observations from 1955-01
+    to 2025-07. Latest index value ~1792, reflecting Turkey's high inflation history.
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

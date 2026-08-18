@@ -1,0 +1,52 @@
+iso3: AUS
+iso2: AU
+name: Australia
+currency: AUD
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.AU.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Quarterly nominal GDP seasonally adjusted in millions AUD. Probed successfully: 263 observations
+    from 1959Q3 to 2025Q1, latest value ~700k (millions AUD = ~2.8T annual).'
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: 'Annual nominal GDP in AUD (local currency). Probed successfully: 66 observations 1960-2025,
+    latest ~2.78 trillion AUD.'
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: 'Total population. Probed successfully: 66 observations 1960-2025, latest ~27.6 million persons.'
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/Q.AU.PCPI_IX
+  measure: cpi
+  frequency: Q
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'QUARTERLY CPI - Australia does not publish monthly CPI in IMF/IFS. The ABS only began a monthly
+    CPI indicator in 2022. Probed successfully: 308 observations from 1948Q3 to 2025Q2, latest ~147. This
+    is quarterly frequency, not monthly as ideally required.'
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

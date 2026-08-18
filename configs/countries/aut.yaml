@@ -1,0 +1,52 @@
+iso3: AUT
+iso2: AT
+name: Austria
+currency: EUR
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.AT.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Probed successfully. Quarterly nominal GDP, seasonally adjusted, domestic currency (EUR), millions.
+    Latest 2025Q2: 123,704 million EUR. Austria annual GDP ~490B EUR, quarterly ~120B, so millions is
+    correct.'
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: 'Probed successfully. Annual nominal GDP in local currency (EUR). Latest 2024: ~494 billion EUR,
+    reported as 494,087,556,000 (plain LCU).'
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: 'Probed successfully. Total population. Latest 2024: 9,177,982 persons.'
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.AT.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Probed successfully. Monthly consumer price index, all items. Latest July 2025: 153.8. Long
+    history from 1957.'
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

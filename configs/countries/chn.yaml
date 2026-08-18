@@ -1,0 +1,311 @@
+iso3: CHN
+iso2: CN
+name: China
+currency: CNY
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.CN.NGDP_NSA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Quarterly nominal GDP, not seasonally adjusted, in millions CNY. Q1 2025 = 31,875,800 (millions),
+    sum of 4Q ~ 135T matching World Bank annual figure.
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank WDI
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: Annual nominal GDP in CNY. 2024 = 134.8 trillion CNY.
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank WDI
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: Total population. 2024 = 1.409 billion.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.CN.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Monthly CPI all items index. Base approximately 2010=100. Latest July 2025 = 132.6.
+surveys: []
+survey_catalog:
+- name: NBS Household Income and Expenditure Survey (住户收支与生活状况调查)
+  acronym: HIS
+  institution: National Bureau of Statistics (NBS)
+  access: request
+  human_action: 1. Your institution must be on NBS whitelist (central ministries, CASS, CAS, CAE, or '双一流'
+    universities). 2. Institution submits '微观数据开发应用机构登记表' to NBS. 3. Individual researcher submits '微观数据使用申请表'
+    via microdata.stats.gov.cn. 4. After approval, visit NBS Microdata Lab in person (Beijing, Yuetan
+    Nan Jie 57). 5. Results must be reviewed before being taken out (max 5 pages). No bulk file download.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.stats.gov.cn/zt_18555/zthd/lhfw/2022/rdwt/202302/t20230214_1903571.html
+  first_period: '2005'
+  last_period: '2020'
+  within_year: Continuous daily diary-keeping across all weeks of the year, but released microdata is
+    aggregated to annual totals only.
+  rounds: 7
+  sample_size: 20000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - 人均可支配收入
+  - 工资性收入
+  - 经营净收入
+  - 财产净收入
+  - 转移净收入
+  configured: false
+  not_configured_reason: NBS microdata is only available through on-site data labs at approved Chinese
+    institutions ('双一流' universities and central government research bodies). The released datasets contain
+    only ~32 variables at household level with annual income aggregates; no within-year date. Records
+    are dated only to the survey year. Access requires institutional whitelist approval via microdata.stats.gov.cn,
+    then in-person use at the NBS Microdata Laboratory with no file export. Cannot be fetched automatically.
+  notes: 'The official NBS household survey is continuous (160,000 households nationwide), the gold standard
+    for Chinese household income data. However its microdata access is extremely restricted and annual
+    only. Available years: 2005, 2008, 2010, 2013, 2015, 2017, 2020.'
+- name: NBS Labour Force Survey (劳动力调查)
+  acronym: LFS
+  institution: National Bureau of Statistics (NBS)
+  access: no_microdata
+  human_action: No mechanism to obtain microdata. NBS has explicitly stated it is not open. Only aggregate
+    results are published via monthly press conferences and yearbooks.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.stats.gov.cn/hd/lyzx/zxgk/202405/t20240524_1954028.html
+  first_period: '2016'
+  last_period: ''
+  within_year: Monthly, continuous across all months.
+  sample_size: 340000
+  date_granularity: month
+  date_variable: ''
+  income_variables: []
+  configured: false
+  not_configured_reason: 'Per NBS official response (Feb 2024): ''目前劳动力调查个体数据尚未对外开放使用'' (individual-level
+    labour force survey data is not yet open to external use). Only aggregate tables are published. Monthly
+    survey of 340,000 households, but no microdata released to anyone.'
+  notes: China's official monthly labour force survey (since 2016). 340,000 households per month in all
+    31 provinces. Contains employment status, earnings, occupation, industry. But individual-level data
+    has never been released in any form.
+- name: China Family Panel Studies (中国家庭追踪调查)
+  acronym: CFPS
+  institution: Peking University, Institute of Social Science Survey (ISSS)
+  access: registration
+  human_action: Register at cfpsdata.pku.edu.cn with name, email, institutional affiliation. Wait for
+    approval (typically 1-2 business days). Then download Stata or SAS format files.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: https://opendata.pku.edu.cn/dataset.xhtml?persistentId=doi:10.18170/DVN/45LCSO
+  source_url: https://www.isss.pku.edu.cn/cfps/en/data/public/index.htm
+  first_period: '2010'
+  last_period: '2022'
+  within_year: Each wave's fieldwork spans multiple months within a year (typically 3-6 months).
+  rounds: 7
+  sample_size: 14000
+  date_granularity: month
+  date_variable: iwy (interview wave year), iwm (interview month)
+  income_variables:
+  - fincome1
+  - fincome2
+  - income_indiv
+  configured: false
+  not_configured_reason: 'Requires registration and approval on cfpsdata.pku.edu.cn or opendata.pku.edu.cn.
+    Biennial panel (not sub-annual). Waves: 2010, 2012, 2014, 2016, 2018, 2020, 2022. Only 7 waves over
+    12 years—too sparse for a real-time nowcast. Each wave''s fieldwork spans several months but records
+    are typically dated to wave/year level in the public release.'
+  notes: Large panel study of ~14,000 households. Contains family income, individual income, wealth. Biennial.
+    Good sub-year date granularity (interview month recorded) but only 7 waves total. Registration is
+    straightforward.
+- name: China Health and Retirement Longitudinal Study (中国健康与养老追踪调查)
+  acronym: CHARLS
+  institution: Peking University, National School of Development
+  access: registration
+  human_action: Register at charls.charlsdata.com. Fill in data use agreement. Approval typically takes
+    a few days. Download Stata files.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://charls.charlsdata.com/pages/data/111/zh-cn
+  first_period: '2011'
+  last_period: '2020'
+  within_year: Fieldwork spans several months per wave.
+  rounds: 5
+  sample_size: 17500
+  date_granularity: month
+  date_variable: interview month/year
+  income_variables:
+  - total_income
+  - pension_income
+  - wage_income
+  configured: false
+  not_configured_reason: Population aged 45+ only (not representative of all households). Biennial (2011,
+    2013, 2015, 2018, 2020)—only 5 waves. Focuses on health/aging, income data is secondary. Too few rounds
+    and too restricted age range for a GDP-per-capita nowcast.
+  notes: HRS-style aging study. 17,500 individuals in 10,000 households across 150 counties. Includes
+    income and wealth but restricted to population 45+.
+- name: China Household Finance Survey (中国家庭金融调查)
+  acronym: CHFS
+  institution: Southwestern University of Finance and Economics (SWUFE)
+  access: registration
+  human_action: Register at chfser.swufe.edu.cn/data/. Submit academic purpose statement. Approval typically
+    within a few business days. Download Stata format data with questionnaires and documentation.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://chfs.swufe.edu.cn/sjzx/sjsq.htm
+  first_period: '2011'
+  last_period: '2021'
+  within_year: Unknown—public documentation does not specify whether interview month is recorded in the
+    released data.
+  rounds: 6
+  sample_size: 40000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - total_income
+  - wage_income
+  - business_income
+  configured: false
+  not_configured_reason: Biennial (2011, 2013, 2015, 2017, 2019, 2021 released; 2023 not yet public).
+    Records dated only to survey year. Registration required at chfser.swufe.edu.cn. Only 6 available
+    waves and annual dating make it unsuitable for sub-annual nowcasting.
+  notes: Large survey (40,000 households by 2017 wave) covering income, wealth, assets, liabilities. Strong
+    on financial variables. Biennial since 2011. 8 waves collected total but only 6 publicly released.
+- name: Chinese General Social Survey (中国综合社会调查)
+  acronym: CGSS
+  institution: Renmin University of China, National Survey Research Center (NSRC)
+  access: registration
+  human_action: Register at www.cnsda.org with real name and institutional email. Free download in Stata/SPSS
+    format immediately after registration.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.cnsda.org/
+  first_period: '2003'
+  last_period: '2023'
+  within_year: Annual fieldwork typically in summer/autumn of survey year.
+  rounds: 13
+  sample_size: 11000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - a62 (personal annual income)
+  configured: false
+  not_configured_reason: Annual cross-sections (not panel), but income data is limited—records individual
+    annual income as a single variable among 400+ attitudinal/social variables. Date of record is year
+    only. Not an income/expenditure survey; it is a general social attitudes survey with one income question.
+    Cannot build a sub-annual income distribution from it.
+  notes: 'China''s longest-running annual social survey (since 2003). ~10,000-12,000 respondents per year.
+    Contains one personal income question plus many social attitude variables. Available years: 2003,
+    2004, 2005, 2006, 2008, 2010, 2011, 2012, 2013, 2015, 2017, 2018, 2021, 2023.'
+- name: China Household Income Project (中国居民收入分配调查)
+  acronym: CHIP
+  institution: Beijing Normal University (BNU) / Chinese Academy of Social Sciences
+  access: registration
+  human_action: Register at chip.bnu.edu.cn. Select desired CHIP year. Admin approves within 2 business
+    days. Download link sent by email (valid 5 days).
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://bs.bnu.edu.cn/zgjmsrfpdcsjk/sjsq/index.html
+  first_period: '1988'
+  last_period: '2018'
+  within_year: Single cross-section per wave year. Fieldwork typically in first quarter of following year.
+  rounds: 6
+  sample_size: 20000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - total_household_income
+  - wage_income
+  - business_income
+  - property_income
+  - transfer_income
+  configured: false
+  not_configured_reason: Only 6 waves over 30 years (1988, 1995, 2002, 2007, 2013, 2018). Far too infrequent
+    for sub-annual tracking. Records dated to year only. Excellent income data but a once-per-5-years
+    snapshot.
+  notes: The gold standard for income distribution research in China. 15,000-20,000 households per wave.
+    Urban, rural, and migrant sub-samples. Detailed income, employment, and consumption data. But only
+    runs every 5-7 years.
+- name: China Health and Nutrition Survey (中国健康与营养调查)
+  acronym: CHNS
+  institution: UNC Carolina Population Center / Chinese CDC
+  access: registration
+  human_action: Register at dataverse.unc.edu (free Harvard Dataverse account). Household and individual
+    data downloadable without restriction in SAS format. Community data requires separate data use agreement.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://chns.cpc.unc.edu/
+  first_period: '1989'
+  last_period: '2015'
+  within_year: Fieldwork spans approximately one week per community per wave.
+  rounds: 10
+  sample_size: 7200
+  date_granularity: year
+  date_variable: wave year
+  income_variables:
+  - indwage
+  - hhinc
+  configured: false
+  not_configured_reason: Focuses on health/nutrition, not income. 12 provinces only (not nationally representative).
+    Waves every 2-4 years (1989-2015). Income variables exist but are secondary. Too infrequent and not
+    nationally representative.
+  notes: Open cohort study in 12 provinces. Contains income data (wages, household income) but not nationally
+    representative and waves are infrequent.
+- name: China Labor-force Dynamics Survey (中国劳动力动态调查)
+  acronym: CLDS
+  institution: Sun Yat-sen University, Center for Social Surveys
+  access: registration
+  human_action: Register at css.sysu.edu.cn/Data. Submit application with academic purpose. 2012 and 2014
+    waves publicly available after registration; 2016+ may require SYSU affiliation initially.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: http://css.sysu.edu.cn/Data
+  first_period: '2012'
+  last_period: '2018'
+  within_year: Fieldwork typically spans 2-3 months per wave.
+  rounds: 4
+  sample_size: 18000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - personal_income
+  - household_income
+  configured: false
+  not_configured_reason: Biennial (2012, 2014, 2016, 2018)—only 4 waves. Records dated to survey year.
+    Requires registration at css.sysu.edu.cn. 2012 and 2014 data open to public; 2016+ open to SYSU faculty/students
+    first, later to public. Too few rounds for nowcasting.
+  notes: Panel study of labor force aged 15-64 in 29 provinces. Contains detailed employment, income,
+    education data. ~18,000 laborers in 14,000 households.
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

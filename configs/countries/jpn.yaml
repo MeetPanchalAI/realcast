@@ -1,0 +1,280 @@
+iso3: JPN
+iso2: JP
+name: Japan
+currency: JPY
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.JP.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://db.nomics.world/IMF/IFS/Q.JP.NGDP_SA_XDC
+  notes: Quarterly nominal GDP, seasonally adjusted, in millions of JPY. 125 obs from 1994Q1 to 2025Q1.
+    Latest value ~156M million JPY per quarter (~624 trillion annualized).
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN?locations=JP
+  notes: 'Annual nominal GDP in JPY. 66 obs from 1960 to 2025. 2024 value: 634 trillion JPY.'
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL?locations=JP
+  notes: 'Total population. 66 obs from 1960 to 2025. 2024: ~124.0 million.'
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.JP.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://db.nomics.world/IMF/IFS/M.JP.PCPI_IX
+  notes: Monthly CPI all items index. 846 obs from 1955-01 to 2025-06. Latest value ~117.8.
+surveys: []
+survey_catalog:
+- name: Labour Force Survey (労働力調査)
+  acronym: LFS
+  institution: Statistics Bureau, Ministry of Internal Affairs and Communications (MIC)
+  access: registration
+  human_action: Apply through NSTAC anonymized data service at https://www.nstac.go.jp/use/archives/anonymity/roudou/.
+    Requires academic affiliation, research plan, and per-file fee payment. Registration via e-Micro system.
+    Data in CSV (Shift-JIS).
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.stat.go.jp/english/data/roudou/
+  first_period: '1989'
+  last_period: '2023'
+  within_year: continuous across all months (monthly survey of ~40,000 households)
+  rounds: 35
+  sample_size: 70000
+  date_granularity: month
+  date_variable: ''
+  income_variables: []
+  configured: false
+  not_configured_reason: Anonymized microdata available (1989-2023) but requires academic application
+    + fee via NSTAC. More critically, the survey does NOT collect income or wage data - it covers employment
+    status, hours worked, industry, and occupation only. Unsuitable for income distribution.
+  notes: Japan's principal monthly labour market survey. ~40,000 households sampled. Monthly data carried
+    at record level. Annual anonymized files available (1989-2023, ~70-92k records/year). Despite monthly
+    date granularity, no income variable makes it useless for this pipeline.
+- name: Family Income and Expenditure Survey (家計調査)
+  acronym: FIES
+  institution: Statistics Bureau, Ministry of Internal Affairs and Communications (MIC)
+  access: registration
+  human_action: 'Order-made tabulation: apply at https://www.nstac.go.jp/use/archives/order/kakei/ with
+    academic affiliation and detailed ''Statistical Table Specification Form''. Onsite record access:
+    apply through e-Micro at https://www.e-stat.go.jp/microdata/data-use with full research proposal.'
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.stat.go.jp/data/kakei/2.html
+  first_period: '1981'
+  last_period: '2024'
+  within_year: continuous across all months (diary-based monthly survey)
+  rounds: 44
+  sample_size: 9000
+  date_granularity: month
+  date_variable: ''
+  income_variables:
+  - income
+  - consumption_expenditure
+  configured: false
+  not_configured_reason: Monthly income data with month-level dates - ideal for this pipeline. However,
+    microdata available ONLY via order-made tabulation (custom cross-tabs, not individual records) or
+    onsite access at secured facilities. No anonymized record-level data available for download. Cannot
+    be fetched unattended.
+  notes: 'Most promising survey for this pipeline: monthly frequency, continuous since 1981, records actual
+    income and expenditure. ~9,000 household sample. The pipeline could use this IF records were accessible.
+    Order-made service produces aggregate tables (not records), and onsite provides records but only at
+    secure facilities in Tokyo/Kobe/etc.'
+- name: National Survey of Family Income, Consumption and Wealth (全国家計構造調査, formerly 全国消費実態調査/NSFIE)
+  acronym: NSFIE/NSFICW
+  institution: Statistics Bureau, Ministry of Internal Affairs and Communications (MIC)
+  access: registration
+  human_action: Apply through NSTAC at https://www.nstac.go.jp/use/archives/anonymity/zensho/ for anonymized
+    data. Academic affiliation required, fee per file-year. Data in CSV (Shift-JIS). Also available via
+    onsite or e-Micro.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.nstac.go.jp/use/archives/anonymity/zensho/
+  first_period: '1989'
+  last_period: '2019'
+  within_year: September-November (3 months of fieldwork every 5 years)
+  rounds: 7
+  sample_size: 56000
+  date_granularity: month
+  date_variable: ''
+  income_variables:
+  - income
+  - consumption_expenditure
+  - assets
+  - liabilities
+  configured: false
+  not_configured_reason: 'Only 7 waves spanning 30 years (quinquennial: 1989, 1994, 1999, 2004, 2009,
+    2014, 2019). Too few rounds for sub-annual time series. Anonymized data requires academic application
+    + fee via NSTAC.'
+  notes: Large-scale quinquennial survey (~56,000 households). Renamed in 2019. Records have monthly dates
+    within 3-month fieldwork window. Rich income/consumption/wealth data but only every 5 years makes
+    it useless for nowcasting. The 2024 round may produce data by 2026.
+- name: Employment Status Survey (就業構造基本調査)
+  acronym: ESS
+  institution: Statistics Bureau, Ministry of Internal Affairs and Communications (MIC)
+  access: registration
+  human_action: Apply through NSTAC at https://www.nstac.go.jp/use/archives/anonymity/shugyo/ for anonymized
+    data. Academic affiliation, research plan, and fee required.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.stat.go.jp/english/data/shugyou/index.html
+  first_period: '1987'
+  last_period: '2022'
+  within_year: point-in-time survey conducted every 5 years (October)
+  rounds: 8
+  sample_size: 450000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - annual_income_class
+  configured: false
+  not_configured_reason: Only 8 quinquennial waves. Income is categorical (class bands), not continuous
+    amounts. Date granularity is year-only. Requires academic application + fee via NSTAC.
+  notes: Very large quinquennial survey (~450,000 households). Covers employment status, job history,
+    annual income class. Income as categorical bands makes distributional analysis limited. Anonymized
+    data available for 1992-2022 (7 waves).
+- name: Basic Survey on Wage Structure (賃金構造基本統計調査)
+  acronym: BSWS
+  institution: Ministry of Health, Labour and Welfare (MHLW)
+  access: registration
+  human_action: 'Anonymized data: apply through NSTAC at https://www.nstac.go.jp/use/archives/anonymity/chinkou/.
+    Order-made tabulation (2006-2024): apply at https://www.nstac.go.jp/use/archives/order/tingin/. Both
+    require academic affiliation and fee.'
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.mhlw.go.jp/toukei/list/chinginkouzou_b.html
+  first_period: '2015'
+  last_period: '2019'
+  within_year: annual survey with June reference month for wages
+  rounds: 5
+  sample_size: 530000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - scheduled_cash_earnings
+  - non_scheduled_cash_earnings
+  - annual_special_earnings
+  configured: false
+  not_configured_reason: Anonymized data covers only 2015-2019 (5 annual files). Date is year-only. Requires
+    academic application + fee via NSTAC. Recent years (2020+) available for order-made tabulation only.
+    Cannot be fetched unattended.
+  notes: Japan's richest wage microdata. Annual establishment-based survey of ~80,000 establishments,
+    ~1.7 million workers. Records actual wage amounts by worker characteristics (age, tenure, education,
+    occupation). Conducted annually since 1948 but anonymized version limited to 5 recent years. Each
+    file covers one year (June reference).
+- name: Comprehensive Survey of Living Conditions (国民生活基礎調査)
+  acronym: CSLC
+  institution: Ministry of Health, Labour and Welfare (MHLW)
+  access: registration
+  human_action: 'Onsite access: apply through e-Micro at https://www.e-stat.go.jp/microdata/data-use.
+    Anonymized data (2019): apply through MHLW at https://www.mhlw.go.jp/toukei/itaku/index.html. Full
+    research proposal required.'
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.mhlw.go.jp/toukei/list/20-21.html
+  first_period: '2010'
+  last_period: '2022'
+  within_year: large-scale every 3 years (June/July); smaller annual waves
+  rounds: 12
+  sample_size: 300000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - household_income
+  - savings
+  configured: false
+  not_configured_reason: Available via onsite access only (2010-2022). One anonymized wave (2019) recently
+    released. Date granularity is year-only. Requires formal academic application via e-Micro.
+  notes: Large household survey covering income, health, and welfare. ~300,000 households in large-scale
+    years (every 3 years). Income data is annual total for prior year. The most comprehensive income/poverty
+    survey but extremely restricted access and year-only dates.
+- name: Japan Household Panel Survey (日本家計パネル調査 JHPS/KHPS)
+  acronym: JHPS/KHPS
+  institution: Keio University Panel Data Research Center (PDRC)
+  access: registration
+  human_action: Register at https://www.pdrc.keio.ac.jp/en/paneldata/howto/ with academic affiliation.
+    Sign pledge form. Data provided on electronic media for non-profit academic use only. Also accessible
+    via LIS LISSY remote execution system (registration at lisdatacenter.org).
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.pdrc.keio.ac.jp/en/paneldata/datasets/jhpskhps/
+  first_period: '2004'
+  last_period: '2023'
+  within_year: annual survey (January-March fieldwork)
+  rounds: 20
+  sample_size: 4000
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - household_income
+  - labour_income
+  - assets
+  configured: false
+  not_configured_reason: Annual panel with year-only dates. Requires registration with Keio PDRC (academic
+    affiliation, pledge form). Small sample (~4,000 per cohort). Not downloadable unattended.
+  notes: Japan's contribution to the Luxembourg Income Study (LIS). Panel survey tracking same households
+    (KHPS since 2004, JHPS since 2009, merged 2014). ~4,000-7,000 respondents. Covers income, employment,
+    education, health. Annual frequency with year-only dating.
+- name: Japanese Panel Survey of Consumers (消費生活に関するパネル調査 JPSC)
+  acronym: JPSC
+  institution: Keio University Panel Data Research Center (PDRC, formerly Institute for Household Economy)
+  access: registration
+  human_action: Register at https://www.pdrc.keio.ac.jp/en/paneldata/howto/ with academic affiliation
+    and pledge.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.pdrc.keio.ac.jp/paneldata/datasets/
+  first_period: '1993'
+  last_period: '2021'
+  within_year: annual survey (October fieldwork)
+  rounds: 29
+  sample_size: 1500
+  date_granularity: year
+  date_variable: ''
+  income_variables:
+  - household_income
+  - consumption
+  configured: false
+  not_configured_reason: Female-only panel (initially aged 24-34). Very small sample (~1,500). Annual
+    with year-only dates. Requires Keio PDRC registration. Not population-representative.
+  notes: Long-running panel (since 1993) of young women tracking consumption, family formation, and labor
+    market transitions. Very small, non-representative sample. Unsuitable for population-level income
+    distribution.
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

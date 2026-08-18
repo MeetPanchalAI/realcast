@@ -1,0 +1,50 @@
+iso3: SAU
+iso2: SA
+name: Saudi Arabia
+currency: SAR
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.SA.NGDP_NSA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Quarterly nominal GDP, not seasonally adjusted. Latest Q1 2025 = 1,183,037 million SAR. No seasonally
+    adjusted version available for Saudi Arabia.
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank World Development Indicators
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: Annual nominal GDP in SAR. Latest 2024 = 4.7 trillion SAR. Confirms quarterly data magnitude
+    (quarterly ~1.18T x 4 ≈ 4.7T annual).
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank World Development Indicators
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: Total population. Latest 2024 = 35.3 million persons.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.SA.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Consumer Price Index, all items. Latest June 2025 = 137.5. Data from 1980.
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

@@ -1,0 +1,226 @@
+iso3: ITA
+iso2: IT
+name: Italy
+currency: EUR
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.IT.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF IFS
+  source_url: https://db.nomics.world/IMF/IFS/Q.IT.NGDP_SA_XDC
+  notes: Quarterly nominal GDP, seasonally adjusted, in millions EUR. Latest value ~555k (2025Q1) confirms
+    millions. 121 observations from 1995Q1 to 2025Q1.
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank WDI
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN?locations=IT
+  notes: Annual nominal GDP in EUR. Latest value ~2.26e12 (2025) confirms plain LCU. 66 observations from
+    1960 to 2025.
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank WDI
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL?locations=IT
+  notes: Population ~58.9 million (2025). 66 observations from 1960 to 2025.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.IT.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF IFS
+  source_url: https://db.nomics.world/IMF/IFS/M.IT.PCPI_IX
+  notes: Monthly CPI all items index. 847 observations from 1955-01 to 2025-07. Latest ~132.
+surveys: []
+survey_catalog:
+- name: Labour Force Survey (RCFL) - Public Use (micro.STAT)
+  acronym: RCFL-PUF
+  institution: ISTAT
+  access: scrape_required
+  human_action: Navigate to https://www.istat.it/microdati/rilevazione-sulle-forze-di-lavoro-dati-trasversali-trimestrali/
+    (Italian page has all quarters). Click individual quarterly download links for data (dati.zip) and
+    metadata (metadati.zip). Links are embedded in accordion sections rendered via JavaScript. One zip
+    per quarter, each containing a CSV text file. As of May 2026, files for 2023 were updated to include
+    gross income for employees.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.istat.it/en/microdata/labour-force-survey-cross-sectional-quarterly-data-2/
+  first_period: 2014Q1
+  last_period: 2026Q1
+  within_year: continuous across all weeks of each quarter
+  rounds: 49
+  sample_size: 175000
+  date_granularity: quarter
+  date_variable: TRIMESTRE
+  income_variables:
+  - RETRIB
+  configured: false
+  not_configured_reason: ISTAT uses a PHP-based download system (download.php?id=) that requires scraping
+    the page to find per-quarter download links. URLs are not predictable via template. The survey contains
+    gross employee income from 2021 Q1 onward and is quarterly with ~175k individuals per wave, making
+    it the BEST candidate for this pipeline IF a scraper is built to extract download links from the JavaScript-rendered
+    page.
+  notes: From Q1 2021, contains gross income for employees (RETRIB), integrated from administrative registers
+    per EU Regulation 2019/1700. Earlier quarters (2014-2020) had only net income. The survey covers ~70,000
+    households (~175,000 individuals) per quarter in 1,246 municipalities.
+- name: Labour Force Survey (RCFL) - Research File (MFR)
+  acronym: RCFL-MFR
+  institution: ISTAT
+  access: request
+  human_action: Must belong to a research organization recognized by COMSTAT or listed in Eurostat's register
+    of research entities. Submit a research project proposal through ISTAT Contact Centre at https://contact.istat.it/,
+    selecting 'Rilascio di microdati'. The responsible researcher must sign a confidentiality declaration.
+    Processing takes several weeks.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.istat.it/en/microdata/labour-force-survey-cross-sectional-quarterly-data-file-for-research-purposes/
+  first_period: 2009Q1
+  last_period: 2026Q1
+  within_year: continuous across all weeks
+  rounds: 69
+  sample_size: 175000
+  date_granularity: quarter
+  date_variable: TRIMESTRE
+  income_variables:
+  - RETRIB
+  configured: false
+  not_configured_reason: Access restricted to recognized research entities (Ente di ricerca riconosciuto
+    dal COMSTAT or Eurostat). Requires submitting a research project proposal. Same date granularity as
+    public-use (quarter) but richer variable set.
+  notes: ''
+- name: EU-SILC Italy (Income and Living Conditions) - Cross-sectional
+  acronym: EU-SILC-IT
+  institution: ISTAT
+  access: request
+  human_action: Submit a research project proposal through ISTAT Contact Centre. Must be a recognized
+    research entity. Alternatively, for the EU-harmonized version, apply through Eurostat's microdata
+    access portal at https://ec.europa.eu/eurostat/web/microdata/access.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.istat.it/en/microdata/eu-silc-italian-survey-cross-sectional-data/
+  first_period: '2004'
+  last_period: '2024'
+  within_year: annual reference period; income variables refer to prior calendar year
+  rounds: 21
+  sample_size: 25000
+  date_granularity: year
+  date_variable: DB010 (survey year)
+  income_variables:
+  - HY020
+  - HY022
+  - HY023
+  - PY010G
+  configured: false
+  not_configured_reason: Annual survey with records dated only to the year. Income variables refer to
+    the prior calendar year. Cannot provide within-year shape needed by this pipeline. Also requires research
+    entity access from ISTAT (or Eurostat for EU-harmonized version).
+  notes: ''
+- name: Household Budget Survey (Indagine sulle Spese delle Famiglie)
+  acronym: HBS
+  institution: ISTAT
+  access: scrape_required
+  human_action: Navigate to https://www.istat.it/microdati/indagine-sulle-spese-delle-famiglie-uso-pubblico/
+    and click per-year download links rendered via JavaScript.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.istat.it/en/microdata/household-budget-survey-2/
+  first_period: '2014'
+  last_period: '2024'
+  within_year: continuous, every month of the year (monthly fieldwork, annual release)
+  rounds: 11
+  sample_size: 28000
+  date_granularity: month
+  date_variable: MESE (month of interview)
+  income_variables: []
+  configured: false
+  not_configured_reason: This is an expenditure survey, not an income survey. Measures consumption spending,
+    not income/wages. Released as one file per year (annual aggregation), though fieldwork is monthly.
+    Not suitable because the pipeline needs income, not expenditure.
+  notes: Each year's file covers all 12 months. Records carry the interview month. Measures only consumption
+    expenditure, not household income.
+- name: Survey of Household Income and Wealth (SHIW / IBF)
+  acronym: SHIW
+  institution: Bank of Italy (Banca d'Italia)
+  access: auto
+  human_action: ''
+  evidence: inspect_archive listed 29 Stata files in STATA/ directory (rfam22.dta with household income,
+    rper22.dta with individual income, etc.)
+  index_url: ''
+  url_template: ''
+  download_url: https://www.bancaditalia.it/statistiche/tematiche/indagini-famiglie-imprese/bilanci-famiglie/distribuzione-microdati/documenti/ind22_stata.zip
+  source_url: https://www.bancaditalia.it/statistiche/tematiche/indagini-famiglie-imprese/bilanci-famiglie/distribuzione-microdati/index.html
+  first_period: '1977'
+  last_period: '2022'
+  within_year: fieldwork February-July of year following reference year (e.g. fieldwork early 2023 for
+    reference year 2022)
+  rounds: 20
+  sample_size: 8000
+  date_granularity: year
+  date_variable: ANNO
+  income_variables:
+  - Y
+  - YL
+  - YC
+  - YT
+  - YM
+  configured: false
+  not_configured_reason: 'Biennial survey (every 2 years: 1977, 1980, 1983, 1986, 1987, 1989, 1991, 1993,
+    1995, 1998, 2000, 2002, 2004, 2006, 2008, 2010, 2012, 2014, 2016, 2020, 2022). Records dated only
+    to the survey year. Only ~20 waves spanning 1977-2022. Cannot provide sub-annual income variation
+    needed by this pipeline.'
+  notes: 'Freely downloadable, no registration required. Available in Stata, SAS and CSV formats. Historical
+    database (storico_stata.zip) combines all waves. The 2022 wave surveyed ~8,000 households on income,
+    wealth, consumption and savings. Key income variables: Y (total household income), YL (labour income),
+    YC (capital income), YT (transfer income), YM (net income).'
+- name: Eurostat EU-LFS Public Microdata (Italy)
+  acronym: EU-LFS-PUF
+  institution: Eurostat
+  access: auto
+  human_action: ''
+  evidence: 'inspect_archive listed 50+ members: quarterly CSV files IT_LFS_2004Q1.csv through IT_LFS_2013Q4.csv
+    plus annual files IT_LFS_2004_Y.csv through IT_LFS_2013_Y.csv. Each quarterly file ~40MB uncompressed
+    with 164 columns including COEFF (weight), QUARTER, REFYEAR, INCDECIL.'
+  index_url: ''
+  url_template: ''
+  download_url: https://ec.europa.eu/eurostat/cache/website/microdata/public-microdata-lfs/IT_PUF_LFS.zip
+  source_url: https://ec.europa.eu/eurostat/web/microdata/public-microdata/labour-force-survey
+  first_period: 2004Q1
+  last_period: 2013Q4
+  within_year: continuous across all weeks of each quarter
+  rounds: 40
+  sample_size: 175000
+  date_granularity: quarter
+  date_variable: QUARTER, REFYEAR
+  income_variables:
+  - INCDECIL
+  configured: false
+  not_configured_reason: Eurostat explicitly states these public microdata 'cannot be used for statistical
+    inference about the wider population' due to heavy anonymization. Income is in deciles (INCDECIL),
+    not actual amounts. Data stops at 2013Q4. Not suitable as an income channel for this pipeline.
+  notes: A single large zip containing all quarterly and annual files. Not updated beyond 2013. INCDECIL
+    contains income decile only (1-10), not actual income amounts. Explicitly marked as unsuitable for
+    population inference.
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

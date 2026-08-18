@@ -1,0 +1,50 @@
+iso3: RUS
+iso2: RU
+name: Russia
+currency: RUB
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.RU.NGDP_NSA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Quarterly nominal GDP, unadjusted. 125 observations from 1994Q1 to 2025Q1. Latest value ~47.7
+    million RUB (millions), consistent with annual GDP of ~200 trillion RUB.
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: Annual nominal GDP in local currency. 38 observations from 1988-2025. Latest value ~202 trillion
+    RUB for 2024.
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: Total population. 66 observations from 1960-2025. Latest value ~143.5 million persons.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.RU.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Monthly CPI, all items, index. 368 observations from 1992-01 to 2025-02. Latest value ~278.
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

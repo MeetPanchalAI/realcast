@@ -1,0 +1,346 @@
+iso3: IND
+iso2: IN
+name: India
+currency: INR
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.IN.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF IFS
+  source_url: https://db.nomics.world/IMF/IFS/Q.IN.NGDP_SA_XDC
+  notes: Quarterly nominal GDP, SA, in millions INR. 116 obs from 1996Q2 to 2025Q1. Latest value 85.8M
+    millions = ~86 trillion INR.
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank WDI
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN?locations=IN
+  notes: Annual nominal GDP in INR. 2024 = 318 trillion INR. Unit is plain LCU (values ~3e14).
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank WDI
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL?locations=IN
+  notes: Total population. 2024 = 1.45 billion.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.IN.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF IFS
+  source_url: https://db.nomics.world/IMF/IFS/M.IN.PCPI_IX
+  notes: Monthly CPI all items index. 822 obs from 1957-01 to 2025-06. Latest 231.6.
+surveys: []
+survey_catalog:
+- name: Periodic Labour Force Survey (PLFS) - Quarterly
+  acronym: PLFS
+  institution: National Statistical Office (NSO), MoSPI
+  access: registration
+  human_action: 1. Go to https://microdata.gov.in/NADA/index.php/catalog/PLFS. 2. Click 'Get Microdata'
+    on any quarterly catalog entry (e.g. catalog/292 for Q2-Q4 2025). 3. Register for a free account or
+    log in. 4. Download the data zip file. The related-materials page also has a 'PLFStxt2csv' zip (~88
+    MB) containing an exe that converts the fixed-width TXT to CSV.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: https://microdata.gov.in/nada/index.php/catalog/292/download/5946
+  source_url: https://microdata.gov.in/NADA/index.php/catalog/PLFS
+  first_period: 2017Q3
+  last_period: 2025Q4
+  within_year: continuous across all weeks, rotational panel in urban areas
+  rounds: 30
+  sample_size: 100000
+  date_granularity: quarter
+  date_variable: Quarter (1-4) within the annual file; quarterly files are released per quarter
+  income_variables:
+  - b6q9 (Earnings For Regular Salaried/Wage Activity)
+  - ern11-ern17 (daily wage earnings activity 1 days 1-7)
+  - ern21-ern27 (daily wage earnings activity 2 days 1-7)
+  configured: false
+  not_configured_reason: microdata.gov.in requires free registration (login) to download data files, and
+    the site uses a self-signed SSL certificate that prevents automated fetching. The data is fixed-width
+    text needing a layout file. A human must register, log in, and download.
+  notes: PLFS launched 2017. Quarterly unit-level data for urban areas in CWS (Current Weekly Status).
+    Person-level file (FPER) has ~430k-500k records per year. Earnings variables capture daily wages for
+    up to 7 days and monthly salary for regular workers. Records carry quarter identifier. The quarterly
+    data is urban-only for CWS indicators; annual data covers rural+urban. From Jan 2025 methodology revamped
+    to produce monthly estimates for both rural and urban.
+- name: Periodic Labour Force Survey (PLFS) - Annual
+  acronym: PLFS Annual
+  institution: National Statistical Office (NSO), MoSPI
+  access: registration
+  human_action: Same as PLFS quarterly - register on microdata.gov.in, login, download from catalog page.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://microdata.gov.in/NADA/index.php/catalog/213
+  first_period: '2017'
+  last_period: '2024'
+  within_year: continuous July-June (covers all 4 quarters)
+  rounds: 7
+  sample_size: 100000
+  date_granularity: quarter
+  date_variable: Quarter and Visit variables in the annual file
+  income_variables:
+  - b6q9_perv1 (Earnings For Regular Salaried/Wage Activity)
+  - b6q10_perv1 (Earnings For Self Employed)
+  configured: false
+  not_configured_reason: Same access barrier as quarterly PLFS - requires free registration on microdata.gov.in
+    which has SSL issues preventing automation. Annual files cover both rural and urban with larger samples
+    but date granularity is still quarter.
+  notes: 'Annual release covers full year July-June. Data files: perv1 (person visit 1, ~418k records,
+    139 variables) and perrv (person revisit, ~504k records, 104 variables). Variable b6q9 = Earnings
+    For Regular Salaried/Wage Activity (range 0-350000 INR). Weight variable is the multiplier (''mult'').'
+- name: Periodic Labour Force Survey (PLFS) - Monthly (from 2025)
+  acronym: PLFS Monthly
+  institution: National Statistical Office (NSO), MoSPI
+  access: registration
+  human_action: Register on microdata.gov.in, login, navigate to catalog/291, download monthly data file.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://microdata.gov.in/NADA/index.php/catalog/291
+  first_period: 2025-04
+  last_period: 2025-12
+  within_year: continuous monthly from Jan 2025 after methodology revamp
+  rounds: 9
+  sample_size: 377000
+  date_granularity: month
+  date_variable: Month variable in monthly data file
+  income_variables:
+  - Same earnings variables as quarterly PLFS
+  configured: false
+  not_configured_reason: New series starting 2025, requires registration on microdata.gov.in. Too few
+    rounds so far (9 months of data). Same SSL/login barrier.
+  notes: From Jan 2025 PLFS methodology revamped. Monthly estimates for both rural and urban. Person file
+    has 3.4M records for Apr-Dec 2025. This is the most promising future source as it provides monthly
+    granularity.
+- name: Household Consumption Expenditure Survey (HCES)
+  acronym: HCES
+  institution: National Statistical Office (NSO), MoSPI
+  access: registration
+  human_action: Register on microdata.gov.in, login, navigate to catalog/237 (HCES 2023-24), click Get
+    Microdata to download.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: https://microdata.gov.in/NADA/index.php/catalog/237/get-microdata
+  source_url: https://microdata.gov.in/nada/index.php/catalog/CEXP
+  first_period: '2022'
+  last_period: '2024'
+  within_year: continuous across all months within August-July year
+  rounds: 2
+  sample_size: 260000
+  date_granularity: quarter
+  date_variable: Sub-round (quarter within the survey year)
+  income_variables:
+  - Household consumption expenditure (total MPCE)
+  configured: false
+  not_configured_reason: Only 2 recent rounds (2022-23 and 2023-24). This is an expenditure survey not
+    income. Too few rounds for a time series. Same registration barrier on microdata.gov.in.
+  notes: 'The HCES replaced the older NSS Consumer Expenditure Survey. Two back-to-back surveys done:
+    Aug 2022-Jul 2023 and Aug 2023-Jul 2024. Measures consumption expenditure, not income directly. Used
+    to create CPI weighting diagrams. About 260k households per round.'
+- name: NSS Consumer Expenditure Survey (CES) - Legacy
+  acronym: CES
+  institution: NSSO, MoSPI
+  access: registration
+  human_action: Register on microdata.gov.in, login, navigate to the relevant round in catalog/CEXP collection.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://microdata.gov.in/nada/index.php/catalog/CEXP
+  first_period: '1987'
+  last_period: '2012'
+  within_year: Quinquennial surveys continuous across July-June year; thin sample rounds annual
+  rounds: 10
+  sample_size: 100000
+  date_granularity: quarter
+  date_variable: Sub-round
+  income_variables:
+  - Monthly per capita consumer expenditure (MPCE)
+  configured: false
+  not_configured_reason: Legacy series superseded by HCES. Available on microdata.gov.in with registration.
+    Expenditure not income. Most rounds are quinquennial (every 5 years) - not frequent enough for a nowcast.
+  notes: NSS rounds 43, 50, 55, 61, 66, 68 (and thin rounds between). The 68th round (2011-12) was the
+    last large round. The 2017-18 round (75th) was conducted but results were never officially released
+    (scrapped by government). Superseded by HCES from 2022.
+- name: NSS Employment and Unemployment Survey (EUS) - Legacy
+  acronym: EUS
+  institution: NSSO, MoSPI
+  access: registration
+  human_action: Register on microdata.gov.in, login, find the relevant NSS round in the EUE collection.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://microdata.gov.in/nada/index.php/collections/EUE
+  first_period: '1973'
+  last_period: '2012'
+  within_year: continuous across all quarters within the survey year
+  rounds: 9
+  sample_size: 120000
+  date_granularity: quarter
+  date_variable: Sub-round
+  income_variables:
+  - Wage/salary earnings (Schedule 10 block 5/6)
+  configured: false
+  not_configured_reason: Legacy series superseded by PLFS from 2017. Quinquennial frequency (every 5 years)
+    insufficient for nowcasting. Same registration barrier.
+  notes: 'Major rounds: 27th (1972-73), 32nd, 38th, 43rd, 50th (1993-94), 55th (1999-00), 61st (2004-05),
+    66th (2009-10), 68th (2011-12). These are the predecessor of PLFS for labour force statistics.'
+- name: India Human Development Survey (IHDS)
+  acronym: IHDS
+  institution: University of Maryland / NCAER
+  access: registration
+  human_action: Go to https://www.icpsr.umich.edu/web/DSDR/studies/22626 (IHDS-1) or https://www.icpsr.umich.edu/web/DSDR/studies/36151
+    (IHDS-2). Create a free ICPSR account (no membership required). Download Stata or other format files.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://ihds.umd.edu/data
+  first_period: '2005'
+  last_period: '2012'
+  within_year: fieldwork over several months within the year, but records not dated finer than year
+  rounds: 2
+  sample_size: 42000
+  date_granularity: year
+  date_variable: Survey year only (2004-05 or 2011-12)
+  income_variables:
+  - Household income (total)
+  - Wage/salary income
+  - Farm income
+  - Non-farm business income
+  configured: false
+  not_configured_reason: Only 2 rounds (2005 and 2011-12). Records dated only to the year, not quarter
+    or month. Insufficient temporal frequency for nowcasting. IHDS-3 in preparation but not yet released.
+  notes: Nationally representative multi-topic panel survey of ~42,000 households. Covers income, employment,
+    education, health. Rich income data but only 2 waves a decade apart. Free from ICPSR with login.
+- name: National Family Health Survey (NFHS)
+  acronym: NFHS
+  institution: International Institute for Population Sciences (IIPS) / MoHFW
+  access: registration
+  human_action: Register on DHS Program website (https://dhsprogram.com/) to download microdata. India
+    NFHS-5 (2019-21) available.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.nfhsiips.in/
+  first_period: '1993'
+  last_period: '2024'
+  within_year: fieldwork typically spread over 1-2 years
+  rounds: 6
+  sample_size: 600000
+  date_granularity: month
+  date_variable: Interview date (month/year)
+  income_variables: []
+  configured: false
+  not_configured_reason: Health survey - no income or earnings variables. Not suitable for income/wage
+    nowcasting. DHS-type survey focused on fertility, mortality, nutrition, health services.
+  notes: NFHS-1 (1992-93), NFHS-2 (1998-99), NFHS-3 (2005-06), NFHS-4 (2015-16), NFHS-5 (2019-21), NFHS-6
+    (2023-24). Massive sample sizes. Wealth index available but not income.
+- name: CMIE Consumer Pyramids Household Survey (CPHS)
+  acronym: CPHS
+  institution: Centre for Monitoring Indian Economy (CMIE)
+  access: request
+  human_action: Purchase subscription from CMIE (https://www.cmie.com). Alternatively, access through
+    a university that has an institutional subscription (Yale EGC, UPenn Libraries). Contact CMIE sales
+    at sales@cmie.com.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://consumerpyramidsdx.cmie.com/
+  first_period: '2014'
+  last_period: '2026'
+  within_year: Three 4-month waves per year; continuous survey
+  rounds: 38
+  sample_size: 170000
+  date_granularity: month
+  date_variable: Wave (4-month window) and interview month
+  income_variables:
+  - Household income
+  - Individual income
+  - Household expenses (detailed categories)
+  configured: false
+  not_configured_reason: Commercial subscription required (~$3000-10000/year depending on institution).
+    Not freely available. Some universities (Yale, Penn) have institutional access. Cannot be automated
+    without paid subscription.
+  notes: World's largest high-frequency household panel survey. ~170,000 households surveyed 3 times per
+    year since 2014. Tracks income, expenses, assets, savings at household and individual level. Monthly
+    data within each wave. Ideal for nowcasting if access could be obtained, but fully commercial.
+- name: All India Debt and Investment Survey (AIDIS)
+  acronym: AIDIS
+  institution: NSO, MoSPI
+  access: registration
+  human_action: Register on microdata.gov.in, login, find the AIDIS round in the catalog.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://microdata.gov.in/nada/index.php/catalog/central
+  first_period: '1971'
+  last_period: '2019'
+  within_year: Survey conducted over Jan-Dec in two visits
+  rounds: 7
+  sample_size: 116000
+  date_granularity: quarter
+  date_variable: Sub-round (visit period within year)
+  income_variables:
+  - Assets
+  - Liabilities/debt
+  - Capital expenditure (not income directly)
+  configured: false
+  not_configured_reason: Conducted only approximately every 10 years (1971, 1982, 1992, 2003, 2013, 2019).
+    Measures assets and debt, not income flows. Far too infrequent for nowcasting.
+  notes: Latest round was 77th NSS round (2019). Measures household assets, liabilities, and capital expenditure.
+    Not an income survey per se.
+- name: Situation Assessment Survey of Agricultural Households (SAS)
+  acronym: SAS
+  institution: NSO, MoSPI
+  access: registration
+  human_action: Register on microdata.gov.in, login, navigate to the SAS round.
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://microdata.gov.in/NADA/index.php/catalog/133
+  first_period: '2003'
+  last_period: '2019'
+  within_year: Conducted Jan-Dec with two visits
+  rounds: 3
+  sample_size: 35000
+  date_granularity: quarter
+  date_variable: Visit (Visit 1 and Visit 2 within the survey year)
+  income_variables:
+  - Crop income
+  - Animal farming income
+  - Non-farm business income
+  - Wage/salary income
+  configured: false
+  not_configured_reason: Only 3 rounds (2003, 2013, 2019). Rural agricultural households only. Too infrequent
+    for nowcasting. Same registration barrier.
+  notes: Conducted in NSS 59th (2003), 70th (2013), and 77th (2019) rounds. Covers agricultural households
+    in rural areas only. Collects income from farming, animals, non-farm business, and wages. About 35k-70k
+    households per round.
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

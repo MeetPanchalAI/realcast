@@ -1,0 +1,51 @@
+iso3: IRL
+iso2: IE
+name: Ireland
+currency: EUR
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.IE.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Quarterly nominal GDP, seasonally adjusted, in millions of EUR. Latest value 161,268 million
+    (2025Q1). Series runs 1995Q1-2025Q1 with 121 observations.
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: Annual nominal GDP in EUR (plain LCU). Latest value 638.7 billion EUR (2025). 66 observations
+    from 1960-2025.
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: Total population. Latest value 5.48 million (2025). 66 observations from 1960-2025.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.IE.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Monthly CPI all items index. Latest value 130.4 (2025-07). 680 observations from 1955-02 to 2025-07.
+    Long history ideal for nowcasting.
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

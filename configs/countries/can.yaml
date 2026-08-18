@@ -1,0 +1,50 @@
+iso3: CAN
+iso2: CA
+name: Canada
+currency: CAD
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.CA.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Quarterly nominal GDP, seasonally adjusted, in millions CAD. Latest Q1 2025 value ~793,566 million
+    confirms lcu_millions unit. 257 observations from 1961Q1.
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: Annual nominal GDP in plain CAD. Latest 2024 value ~3.1 trillion confirms lcu unit. 66 observations
+    from 1960.
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: Annual total population. Latest 2024 value ~41.3 million. 66 observations from 1960.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.CA.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Monthly CPI all items index. Latest June 2025 value ~141.2. 1266 observations from 1920-01.
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

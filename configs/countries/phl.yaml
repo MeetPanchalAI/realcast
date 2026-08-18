@@ -1,0 +1,50 @@
+iso3: PHL
+iso2: PH
+name: Philippines
+currency: PHP
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.PH.NGDP_NSA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Gross Domestic Product, Nominal, Unadjusted, Domestic Currency, Millions. Probed: 193 obs, 1972Q2-2024Q3,
+    latest value ~6.25 million (PHP millions). Only NSA available - no seasonally adjusted version exists
+    for Philippines.'
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: 'GDP (current LCU). Probed: 66 obs, 1960-2025, latest value ~28 trillion PHP. Unit is plain LCU.'
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: 'Total population. Probed: 66 obs, 1960-2025, latest value ~117 million persons.'
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.PH.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Consumer Price Index, All items, Index. Probed: 821 obs, 1957-01 to 2025-05, latest value ~161.'
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

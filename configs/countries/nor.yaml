@@ -1,0 +1,51 @@
+iso3: NOR
+iso2: 'NO'
+name: Norway
+currency: NOK
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.NO.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Quarterly nominal GDP, seasonally adjusted, in millions of NOK. 189 observations from 1978Q1
+    to 2025Q1. Latest value ~1.37 million (millions) = ~5.5 trillion NOK annually, consistent with World
+    Bank annual GDP.
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank World Development Indicators
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: Annual nominal GDP in NOK. 66 observations from 1960 to 2025. Latest value ~5.5 trillion NOK.
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank World Development Indicators
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: Total population. 66 observations from 1960 to 2025. Latest value ~5.6 million persons.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.NO.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Monthly Consumer Price Index, all items. 907 observations from 1950-01 to 2025-07. Latest value
+    ~150.
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

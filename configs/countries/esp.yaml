@@ -1,0 +1,50 @@
+iso3: ESP
+iso2: ES
+name: Spain
+currency: EUR
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.ES.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Quarterly nominal GDP, seasonally adjusted, in millions EUR. Latest value 2025Q2: 416,561 million.
+    Probed successfully.'
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank World Development Indicators
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: 'Annual nominal GDP in EUR. Latest value 2025: ~1.69 trillion. Probed successfully.'
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank World Development Indicators
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: 'Total population. Latest value 2025: ~49.4 million. Probed successfully.'
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.ES.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Monthly Consumer Price Index, all items. Latest value 2025-07: ~135. Coverage from 1954-03.
+    Probed successfully.'
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

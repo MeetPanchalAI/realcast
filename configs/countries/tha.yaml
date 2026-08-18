@@ -1,0 +1,51 @@
+iso3: THA
+iso2: TH
+name: Thailand
+currency: THB
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.TH.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Quarterly nominal GDP, seasonally adjusted, in millions of THB. Probed: 130 observations from
+    1993Q1 to 2025Q2, latest value ~4.7M (millions) matching annual ~18.8 trillion THB.'
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: 'Annual nominal GDP in THB. Probed: 66 observations from 1960 to 2025, latest value ~18.97 trillion
+    THB.'
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: 'Annual population. Probed: 66 observations from 1960 to 2025, latest value ~71.6 million persons.'
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.TH.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Monthly consumer price index, all items. Probed: 723 observations from 1965-01 to 2025-03, latest
+    value ~122.'
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

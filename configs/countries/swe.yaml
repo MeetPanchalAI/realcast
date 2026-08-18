@@ -1,0 +1,49 @@
+iso3: SWE
+iso2: SE
+name: Sweden
+currency: SEK
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.SE.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Quarterly nominal GDP, seasonally adjusted. Values ~1.6M SEK per quarter = ~6.4T SEK annually,
+    consistent with World Bank annual figures. Series runs 1993Q1-2025Q1.
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: Annual nominal GDP in SEK. Latest value ~6.5 trillion SEK (2025). Covers 1960-2025.
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: Total population. Latest value ~10.6 million (2025). Covers 1960-2025.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.SE.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Monthly CPI, all items. Index value ~138-139 as of mid-2025. Very long history from 1955.
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

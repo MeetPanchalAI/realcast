@@ -1,0 +1,51 @@
+iso3: BEL
+iso2: BE
+name: Belgium
+currency: EUR
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.BE.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Probed: 121 observations from 1995Q1 to 2025Q1. Latest value ~156,357 million EUR for Q1 2025.
+    Seasonally adjusted nominal GDP in domestic currency (millions).'
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: 'Probed: 66 observations from 1960 to 2025. Latest value ~642 billion EUR for 2025. Nominal GDP
+    in local currency units.'
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: 'Probed: 66 observations from 1960 to 2025. Latest value ~11.9 million persons for 2025.'
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.BE.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: 'Probed: 847 observations from 1955-01 to 2025-07. Latest value ~145.7 (index). All items consumer
+    price index.'
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

@@ -1,0 +1,49 @@
+iso3: ISR
+iso2: IL
+name: Israel
+currency: ILS
+gdp_quarterly:
+  provider: dbnomics
+  code: IMF/IFS/Q.IL.NGDP_SA_XDC
+  measure: nominal_gdp
+  frequency: Q
+  unit: lcu_millions
+  seasonally_adjusted: true
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Quarterly nominal GDP in millions ILS, SA. 2025Q1 value ~514k million ILS, annualizes to ~2 trillion
+    ILS, matching World Bank annual figure.
+gdp_annual:
+  provider: worldbank
+  code: NY.GDP.MKTP.CN
+  measure: nominal_gdp
+  frequency: A
+  unit: lcu
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  notes: Annual nominal GDP in plain ILS. 2024 value ~2 trillion ILS. Long history from 1960.
+population:
+  provider: worldbank
+  code: SP.POP.TOTL
+  measure: population
+  frequency: A
+  unit: persons
+  seasonally_adjusted: false
+  source_name: World Bank
+  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL
+  notes: Total population, persons. 2024 value ~10 million.
+cpi:
+  provider: dbnomics
+  code: IMF/IFS/M.IL.PCPI_IX
+  measure: cpi
+  frequency: M
+  unit: index
+  seasonally_adjusted: false
+  source_name: IMF International Financial Statistics
+  source_url: https://data.imf.org/
+  notes: Monthly CPI all items index. Long history from 1952, current value ~127. Updated through 2025-07.
+surveys: []
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''
