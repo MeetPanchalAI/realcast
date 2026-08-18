@@ -262,6 +262,87 @@ def _has_anthropic_credentials() -> bool:
 
 
 @app.command()
+def discover(
+    only: str = typer.Option("", help="Comma-separated ISO3 subset; default is every economy that needs it"),
+    rescan: bool = typer.Option(False, help="Re-scan countries that already have a catalog"),
+    restart: bool = typer.Option(False, help="Ignore the checkpoint and start over"),
+    limit: int = typer.Option(0, help="Stop after N countries (for a pilot)"),
+    verbose: bool = typer.Option(False, "--verbose", "-v"),
+) -> None:
+    """Research surveys across the whole fleet, not one country at a time.
+
+    Full research where no config exists, the survey pass where one does. Results
+    are written as `<iso3>.candidate.yaml` for review — committed configs are never
+    touched, so a re-run cannot regress a country that already builds.
+
+    Resumable: progress is checkpointed after each country, and re-invoking skips
+    what is done. Expect hours for the full fleet.
+    """
+    _setup_logging(verbose)
+    from realcast import discover_fleet
+
+    try:
+        summary = discover_fleet.run(
+            {c.strip().upper() for c in only.split(",") if c.strip()} or None,
+            rescan=rescan,
+            resume=not restart,
+            limit=limit or None,
+        )
+    except RuntimeError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+
+    typer.echo(
+        f"\n{summary['attempted']} attempted · {summary['surveys_found']} surveys found · "
+        f"{summary['auto_downloadable']} auto-downloadable · {summary['needs_human']} need a human"
+    )
+    if summary["failed"]:
+        typer.secho(f"no config produced for: {', '.join(summary['failed'])}", fg=typer.colors.YELLOW)
+    typer.echo("review the candidates, then promote with `cp <iso3>.candidate.yaml <iso3>.yaml`")
+
+
+@app.command()
+def catalog(
+    iso3: str = typer.Option("", help="ISO3 code; omit for a fleet-wide summary"),
+    out: str = typer.Option("", help="Write markdown here instead of stdout"),
+    candidate: bool = typer.Option(
+        False, help="Read <iso3>.candidate.yaml — a fresh research result, not yet promoted"
+    ),
+) -> None:
+    """What household surveys each country publishes, and which need a human.
+
+    Reads committed configs only — renders what discovery already recorded, and
+    fetches nothing. A country with an empty catalog has not been scanned; that is
+    reported as such rather than as "no surveys exist".
+    """
+    from pathlib import Path
+
+    from realcast import catalog as catalog_report
+
+    suffix = ".candidate.yaml" if candidate else ".yaml"
+    if iso3:
+        economy = lookup(iso3)
+        path = COUNTRY_CONFIG_DIR / f"{economy.iso3.lower()}{suffix}"
+        if not path.exists():
+            typer.secho(f"no {path.name} for {economy.iso3}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(1)
+        text = catalog_report.render_country(CountryConfig.load(path))
+    else:
+        configs = []
+        for economy in ECONOMIES:
+            path = COUNTRY_CONFIG_DIR / f"{economy.iso3.lower()}{suffix}"
+            if path.exists():
+                configs.append(CountryConfig.load(path))
+        text = catalog_report.render_fleet(configs)
+
+    if out:
+        Path(out).write_text(text, encoding="utf-8")
+        typer.echo(f"catalog -> {out}")
+    else:
+        typer.echo(text)
+
+
+@app.command()
 def research(
     iso3: str = typer.Option(..., help="ISO3 code"),
     guidance: str = typer.Option("", help="Extra instructions for the agent"),
@@ -277,17 +358,21 @@ def research(
 
     # Fail before doing any work. The SDK constructs happily without a credential
     # and only fails at the first request, which on a long research run means the
-    # error arrives after the searching rather than instead of it.
-    if not _has_anthropic_credentials():
-        typer.secho(
-            "no Anthropic credential found. Set ANTHROPIC_API_KEY, or run `ant auth login`.\n"
-            "Only `realcast research` needs this — `run` and `fleet` make no LLM calls.",
-            fg=typer.colors.RED,
-            err=True,
-        )
-        raise typer.Exit(1)
+    # error arrives after the work rather than instead of it.
+    from realcast.agent import research_country, resolve
 
-    from realcast.agent import research_country
+    try:
+        provider = resolve()
+    except RuntimeError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+
+    typer.echo(f"provider: {provider.name}, model {provider.model}")
+    if provider.verification_is_harness_side:
+        typer.echo(
+            "  no server-side web search on this provider — source verification runs "
+            "through this repo's own fetch layer, logged like any other request"
+        )
 
     economy = lookup(iso3)
     path = COUNTRY_CONFIG_DIR / f"{economy.iso3.lower()}.yaml"
@@ -295,12 +380,15 @@ def research(
         typer.secho(f"{path} already exists; pass --overwrite to replace it", fg=typer.colors.YELLOW)
         raise typer.Exit(1)
 
-    result = research_country(economy, extra_guidance=guidance)
+    result = research_country(economy, extra_guidance=guidance, provider=provider)
     report_path = COUNTRY_CONFIG_DIR / f"{economy.iso3.lower()}_research.md"
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(result.report, encoding="utf-8")
 
-    typer.echo(f"\n{result.searches} search(es), {result.fetches} fetch(es)")
+    typer.echo(
+        f"\n{result.rounds} round(s), {result.tool_calls} tool call(s), "
+        f"{result.probes} source probe(s)"
+    )
     typer.echo(f"research notes -> {report_path}")
 
     for error in result.errors:

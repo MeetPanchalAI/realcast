@@ -214,6 +214,66 @@ def fetch_json_with_headers(url: str, *, refresh: bool = False) -> tuple[Any, di
     return payload, {}
 
 
+def is_cached(url: str) -> bool:
+    """True when `fetch_bytes` would return without touching the network.
+
+    Lets a caller budget *new* downloads without penalising a warm cache — the
+    same question `fetch_bytes` asks itself, asked without the side effect.
+    """
+    path = _cache_path(url, Path(url.split("?")[0]).suffix or ".bin")
+    return path.exists() and path.stat().st_size > 0
+
+
+def head_bytes(url: str, *, n: int = 512, refresh: bool = False) -> tuple[int, str, bytes]:
+    """Fetch the first `n` bytes of a URL. Returns (status, content_type, body).
+
+    Exists for one job: deciding whether a URL is a real file without downloading
+    it. A plain status check is not enough, because a soft-404 publisher answers a
+    missing file with `200 OK` and an HTML error page — INDEC serves a ~7KB
+    homepage for every path that does not resolve. The caller needs the
+    content-type and the leading bytes to tell a file from an apology.
+
+    Cached and logged like any other fetch, so a probe leaves the same audit trail
+    as a download.
+    """
+    cache = _cache_path(url, ".probe.json")
+    if cache.exists() and not refresh:
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+        FETCH_LOG.record(FetchAttempt(url=url, outcome="cache_hit", status=saved["status"]))
+        return saved["status"], saved["content_type"], bytes.fromhex(saved["head"])
+
+    _throttle(url)
+    started = time.monotonic()
+    try:
+        response = requests.get(
+            url,
+            timeout=settings().http_timeout,
+            headers={"User-Agent": settings().user_agent, "Range": f"bytes=0-{n - 1}"},
+            stream=True,
+        )
+        body = next(response.iter_content(chunk_size=n), b"") or b""
+        response.close()
+        status = response.status_code
+        content_type = response.headers.get("content-type", "")
+    except requests.RequestException as exc:
+        FETCH_LOG.record(
+            FetchAttempt(url=url, outcome="failed", seconds=time.monotonic() - started,
+                         error=f"{type(exc).__name__}: {exc}")
+        )
+        return 0, "", b""
+
+    FETCH_LOG.record(
+        FetchAttempt(url=url, outcome="ok", status=status,
+                     seconds=time.monotonic() - started, bytes_=len(body))
+    )
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(
+        json.dumps({"status": status, "content_type": content_type, "head": body.hex()}),
+        encoding="utf-8",
+    )
+    return status, content_type, body
+
+
 def fetch_bytes(url: str, *, refresh: bool = False) -> Path:
     """Download a binary payload and return its cached path.
 

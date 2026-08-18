@@ -243,6 +243,36 @@ class TestPopulation:
         with pytest.raises(ValueError, match="strictly positive"):
             interpolate_population(annual, pd.DatetimeIndex(["2020-06-30"]))
 
+    def test_usable_span_is_the_intersection_of_all_inputs(self):
+        """Trimming to the CPI alone leaves years with a price index and no
+        population, and the per-capita step then has nothing to divide by.
+
+        This is the shape of the real USA failure: quarterly GDP from 1947, CPI from
+        1955, World Bank population only from 1960.
+        """
+        from realcast.stage1 import trim_to_usable_coverage
+
+        cpi_months = pd.period_range("1955-01", "2025-12", freq="M")
+        deflator = Deflator.build(
+            pd.Series(
+                100 * 1.02 ** (np.arange(len(cpi_months)) / 12), index=cpi_months
+            ),
+            "2015",
+            "TEST/CPI",
+        )
+        population = pd.Series(
+            [1e8] * 66, index=pd.period_range("1960", "2025", freq="Y")
+        )
+        gdp = pd.Series(
+            1.0, index=pd.period_range("1947Q1", "2025Q4", freq="Q")
+        )
+
+        trimmed = trim_to_usable_coverage(gdp, deflator, population, freq="Q")
+        # Bounded below by population (1960), not by the CPI (1955).
+        assert trimmed.index[0] == pd.Period("1960Q1", freq="Q")
+        # And it now survives the per-capita step that previously raised.
+        interpolate_population(population, trimmed.index)
+
     def test_backward_extrapolation_is_refused(self):
         """Reaching before the series starts invents demographic history, and the
         resulting per-capita level is wrong by however much population changed."""

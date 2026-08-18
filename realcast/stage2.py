@@ -202,10 +202,72 @@ def _build_one(
     )
 
 
+def _remote_periods(spec: SurveySpec, *, refresh: bool) -> list[discovery.DiscoveredFile]:
+    """Which periods the publisher currently serves, by whichever route it allows.
+
+    Enumeration first: a listing reports periods and renamings a template cannot
+    anticipate. A template is the fallback for publishers that serve files but no
+    index, and it is probe-verified rather than assumed — see
+    `realcast.sources.discover`.
+    """
+    if spec.index_url and spec.file_pattern:
+        if spec.subdir_pattern:
+            return discovery.discover_nested(
+                spec.index_url, spec.subdir_pattern, spec.file_pattern, refresh=refresh
+            )
+        return discovery.discover(spec.index_url, spec.file_pattern, refresh=refresh)
+    if spec.url_template:
+        return discovery.discover_template(
+            spec.url_template, spec.period_start, spec.period_end, refresh=refresh
+        )
+    return []
+
+
+def _budgeted_periods(
+    found: list[discovery.DiscoveredFile],
+    spec: SurveySpec,
+    *,
+    refresh: bool,
+) -> list[discovery.DiscoveredFile]:
+    """Bound how many *new* archives one country downloads in a single run.
+
+    Everything already cached is kept — the cap costs nothing once a country is
+    warm. Of what remains, the newest are taken first, because those are the
+    periods that extend the series; older ones only sharpen the bridge fit and can
+    arrive on the next run.
+
+    The alternative is what Brazil did: 57 uncached PNADC archives at roughly
+    twenty minutes each, eleven hours in which the rest of the fleet waits for a
+    survey it does not need.
+    """
+    from realcast.config import settings
+    from realcast.sources.cache import is_cached
+
+    budget = settings().survey_max_new_periods
+    if budget <= 0 or refresh:
+        return found
+
+    cached = [f for f in found if is_cached(f.url)]
+    fresh = [f for f in found if not is_cached(f.url)]
+    if len(fresh) <= budget:
+        return found
+
+    taken = sorted(fresh, key=lambda f: f.period)[-budget:]
+    deferred = len(fresh) - len(taken)
+    log.warning(
+        "survey %r: %d uncached period(s) exceed the per-run budget of %d; taking the "
+        "%d newest and deferring %d to the next run (set REALCAST_SURVEY_MAX_NEW_PERIODS "
+        "to change). The series will be short until the backfill completes.",
+        spec.name, len(fresh), budget, len(taken), deferred,
+    )
+    return sorted(cached + taken, key=lambda f: f.period)
+
+
 def _read_all_periods(spec: SurveySpec, *, refresh: bool) -> tuple[pd.DataFrame, list[str]]:
     """Gather every available period of one survey.
 
-    Remote periods are **enumerated**, never generated — see
+    Remote periods are never assumed: either a directory listed them, or every
+    constructed URL was probed and proved to be a file. See
     `realcast.sources.discover` for why that distinction is load-bearing.
     """
     from realcast.config import settings
@@ -214,10 +276,9 @@ def _read_all_periods(spec: SurveySpec, *, refresh: bool) -> tuple[pd.DataFrame,
     paths: list[Path] = []
     labels: list[str] = []
 
-    if spec.index_url and spec.file_pattern:
-        for found in discovery.discover(spec.index_url, spec.file_pattern, refresh=refresh):
-            paths.append(fetch_bytes(found.url, refresh=refresh))
-            labels.append(found.cache_key)
+    for found in _budgeted_periods(_remote_periods(spec, refresh=refresh), spec, refresh=refresh):
+        paths.append(fetch_bytes(found.url, refresh=refresh))
+        labels.append(found.cache_key)
 
     if spec.local_dir:
         root = Path(spec.local_dir)
@@ -240,6 +301,13 @@ def _read_all_periods(spec: SurveySpec, *, refresh: bool) -> tuple[pd.DataFrame,
             )
 
     if not paths:
+        if not (spec.index_url or spec.url_template or spec.local_dir):
+            raise FileNotFoundError(
+                f"survey {spec.name!r} declares no way to reach its files. Set index_url + "
+                "file_pattern (preferred, when the publisher serves a listing), or "
+                "url_template + period_start/period_end (when it serves files but no "
+                "listing anywhere), or local_dir (manual-tier data staged by hand)."
+            )
         raise FileNotFoundError(f"survey {spec.name!r} resolved to no files")
 
     wanted = needed_columns(spec)

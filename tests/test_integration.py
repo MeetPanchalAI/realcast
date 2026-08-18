@@ -286,6 +286,29 @@ class TestHarmonise:
         assert nowcast.series.index.max() > stage1.daily.index.max()
         assert nowcast.provenance["nowcast_days"] > 30
 
+    def test_does_not_run_far_past_the_last_real_observation(self, nowcast, synthetic, stage1):
+        """An indicator is forward-filled to the run date; the nowcast must not be.
+
+        Argentina found this the expensive way: the EPH ended June 2025 and the
+        series ran to August 2026. Those 410 days were labelled `nowcast`, but the
+        only input over them was one repeated value — indistinguishable in the
+        output from a genuinely informed extension.
+        """
+        config, _ = synthetic
+        stage2 = stage2_builder.build(
+            config, stage1.daily, stage1.price_basis, stage1.deflator, as_of=AS_OF
+        )
+        last_observed = max(
+            r.bridged.dropna().index.max() for r in stage2.usable if r.bridged is not None
+        )
+        if isinstance(last_observed, pd.Period):
+            last_observed = last_observed.to_timestamp(how="end")
+        overrun = (nowcast.series.index.max() - pd.Timestamp(last_observed)).days
+        assert overrun <= 92, (
+            f"nowcast runs {overrun} days past the last real observation; "
+            "beyond one publication interval it is a forward-filled constant"
+        )
+
     def test_uses_both_survey_and_wage_channels(self, nowcast):
         assert any("survey" in c for c in nowcast.channels_used), nowcast.channels_used
         assert "wage" in nowcast.channels_used, nowcast.channels_used
@@ -327,3 +350,82 @@ class TestHarmonise:
 
     def test_no_observation_dated_after_the_run(self, nowcast):
         assert nowcast.series.index.max() <= AS_OF
+
+
+class TestStaleIndicatorsCannotNowcast:
+    """An indicator that stops before the anchor does must not produce a nowcast.
+
+    This is the Germany case. SOEP-Core ships waves through 2022 while the German
+    national accounts run to 2025Q2, so the survey is nearly three years *behind* the
+    thing it is supposed to extend. Nothing upstream catches that: a 39-wave history
+    correlates with Stage 1 almost perfectly, so the bridge accepts with a high R², the
+    directional screen passes, and the ridge fits. `_to_daily` then forward-fills the
+    survey to the run date, every causal feature over the tail is a constant, and
+    `_splice` emits a flat path labelled `nowcast`.
+
+    The output is indistinguishable from a real nowcast — same `source` column, same
+    `indicators_used: 1` — which makes it worse than reporting nothing.
+    """
+
+    @staticmethod
+    def _truncate(series: pd.Series, cutoff: pd.Timestamp) -> pd.Series:
+        index = series.index
+        stamps = (
+            index.to_timestamp(how="end") if isinstance(index, pd.PeriodIndex)
+            else pd.DatetimeIndex(index)
+        )
+        return series[stamps <= cutoff]
+
+    @pytest.fixture(scope="class")
+    def stale(self, synthetic, stage1):
+        """The same pipeline, with every indicator cut off a year before the anchor."""
+        import dataclasses
+
+        config, _ = synthetic
+        cutoff = stage1.daily.index.max() - pd.Timedelta(days=365)
+        stage2 = stage2_builder.build(
+            config, stage1.daily, stage1.price_basis, stage1.deflator, as_of=AS_OF
+        )
+        aged = dataclasses.replace(
+            stage1,
+            wage_indicator=self._truncate(stage1.wage_indicator, cutoff)
+            if stage1.wage_indicator is not None
+            else None,
+        )
+        surveys = [
+            dataclasses.replace(s, bridged=self._truncate(s.bridged, cutoff))
+            if s.bridged is not None
+            else s
+            for s in stage2.surveys
+        ]
+        return harmoniser.harmonise(
+            aged, dataclasses.replace(stage2, surveys=surveys), as_of=AS_OF
+        )
+
+    def test_reports_stage1_only(self, stale):
+        assert stale.provenance["indicators_used"] == 0
+        # Set only once `_splice` has produced a tail, so its absence is the signal.
+        assert stale.provenance.get("nowcast_days", 0) == 0
+        assert "Stage 1 only" in stale.provenance["note"]
+
+    def test_series_stops_where_the_anchor_stops(self, stale, stage1):
+        """No fabricated tail: a flat extrapolation is not a nowcast."""
+        assert stale.nowcast_from is None
+        assert stale.series.index.max() == stage1.daily.index.max()
+
+    def test_every_stale_channel_is_named_with_its_last_observation(self, stale):
+        """The rejection has to say *why*, or the empty tail looks like a bug."""
+        assert stale.channels_rejected, "stale indicators were dropped without a reason"
+        for reason in stale.channels_rejected.values():
+            assert "cannot extend the series" in reason, reason
+            assert "last observation" in reason, reason
+
+    def test_a_current_indicator_is_still_accepted(self, synthetic, stage1):
+        """The guard must gate on staleness alone, not disable the channel."""
+        config, _ = synthetic
+        stage2 = stage2_builder.build(
+            config, stage1.daily, stage1.price_basis, stage1.deflator, as_of=AS_OF
+        )
+        fresh = harmoniser.harmonise(stage1, stage2, as_of=AS_OF)
+        assert fresh.provenance["indicators_used"] >= 1
+        assert fresh.provenance["nowcast_days"] > 30

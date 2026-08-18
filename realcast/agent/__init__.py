@@ -7,6 +7,7 @@ same numbers, every time.
 """
 
 from realcast.agent.draft import ConfigDraft
+from realcast.agent.provider import Provider, resolve
 from realcast.agent.research import ResearchResult, research_country
 
-__all__ = ["ConfigDraft", "ResearchResult", "research_country"]
+__all__ = ["ConfigDraft", "Provider", "ResearchResult", "research_country", "resolve"]

@@ -164,10 +164,17 @@ through `CountryConfig` before a human reads the diff.
 
 Two things it is built to get right, because both are silent failures:
 
-- **Enumerate, never generate.** A config must give a directory index and a regex,
-  not a per-year file list. Generating candidate names breaks on the first month a
-  publisher skips, and a 404 then means nothing — you cannot tell "not released"
-  from "never existed".
+- **Never claim a file exists without evidence from the publisher.** Prefer a
+  directory index and a regex (`index_url` + `file_pattern`) over a per-year file
+  list: a listing surfaces periods and renamings nobody predicted. Where a
+  publisher serves files but *no index anywhere* — INDEC returns the same homepage
+  for every path — use `url_template` + `period_start`/`period_end`, which
+  constructs each URL and then **probes it**, keeping only those whose bytes prove
+  they are a file. That probe is what makes construction safe: publishers that
+  soft-404 answer a missing file with `200 OK` and an HTML page, so status codes
+  alone would invent periods. This rule used to read "enumerate, never generate",
+  and the blanket ban cost us Argentina's EPH — open, quarterly, fully fetchable,
+  and unreachable for want of an index.
 - **Revision suffixes must be optional in the pattern.** Publishers add and drop
   them without notice. A pattern pinned to one convention keeps matching old years
   and silently stops seeing new ones, while the run still reports success. The

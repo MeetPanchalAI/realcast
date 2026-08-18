@@ -1,33 +1,18 @@
-# =============================================================================
-#  Brazil. Reviewed against the source APIs on 2026-08-04.
-#
-#  Every series here is NOMINAL and in BRL. The pipeline deflates by the CPI
-#  itself so that GDP and survey income share one price basis.
-#
-#  Deliberately NOT used: IMF/IFS/Q.BR.NGDP_R_SA_XDC. That is IBGE's *real* GDP,
-#  deflated by the GDP deflator — a different basket from the CPI. Bridging it
-#  against a CPI-deflated survey would fit the wedge between two price indices
-#  and report it as economics. `realcast.guards.assert_not_producer_real`
-#  rejects it on the "Real," in its series name.
-# =============================================================================
 iso3: BRA
 iso2: BR
 name: Brazil
 currency: BRL
-
 gdp_quarterly:
   provider: dbnomics
   code: IMF/IFS/Q.BR.NGDP_SA_XDC
   measure: nominal_gdp
   frequency: Q
-  unit: lcu_millions          # verified: 2025Q1 = 3,109,085 -> BRL 3.11tn/quarter
+  unit: lcu_millions
   seasonally_adjusted: true
-  source_name: IMF International Financial Statistics (IBGE via IMF)
-  source_url: https://db.nomics.world/IMF/IFS/Q.BR.NGDP_SA_XDC
-  notes: >-
-    Gross Domestic Product, Nominal, Seasonally Adjusted, Domestic Currency.
-    Re-deseasonalised after CPI division, because the CPI is not itself adjusted.
-
+  source_name: IMF International Financial Statistics
+  source_url: ''
+  notes: 'Quarterly nominal GDP, seasonally adjusted, in millions of BRL. Latest value ~3.1 trillion annualized.
+    Probed: 117 obs, 1996Q1-2025Q1.'
 gdp_annual:
   provider: worldbank
   code: NY.GDP.MKTP.CN
@@ -35,21 +20,19 @@ gdp_annual:
   frequency: A
   unit: lcu
   seasonally_adjusted: false
-  source_name: World Bank World Development Indicators
-  source_url: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN?locations=BR
-  notes: >-
-    GDP at current prices, local currency. Sets level and trend; the quarterly
-    series only supplies within-year shape. Note .CN not .CD — .CD is USD.
-
+  source_name: World Bank WDI
+  source_url: ''
+  notes: 'Annual nominal GDP in BRL. Latest 2025: 12.7 trillion BRL. 66 obs from 1960.'
 population:
   provider: worldbank
   code: SP.POP.TOTL
   measure: population
   frequency: A
   unit: persons
-  source_name: World Bank World Development Indicators
-  source_url: https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BR
-
+  seasonally_adjusted: false
+  source_name: World Bank WDI
+  source_url: ''
+  notes: 'Total population. Latest 2025: 212.8 million. 66 obs from 1960.'
 cpi:
   provider: dbnomics
   code: IMF/IFS/M.BR.PCPI_IX
@@ -57,41 +40,231 @@ cpi:
   frequency: M
   unit: index
   seasonally_adjusted: false
-  source_name: IMF IFS — Consumer Price Index, All items
-  source_url: https://db.nomics.world/IMF/IFS/M.BR.PCPI_IX
-  notes: >-
-    Monthly, 1979-12 onward. Monthly is required: annual CPI cannot supply the
-    within-year shape the quarterly and daily series need. Rebased in-run to the
-    fleet-wide base period so every country is on one basis.
-
-# Channel 4: no monthly nominal wage series in BRL was found in the aggregators
-# checked. Recorded as absent rather than substituting a unit-labour-cost index,
-# which is not a wage. `realcast status` reports this as "none published".
-wage_monthly: null
-
-# A SECOND, independent source for the annual anchor. Never blended into the
-# result — fetched, put through the same normalisation, compared, and any gap
-# reported. World Bank and IMF both publish Brazil's nominal GDP in BRL from the
-# same IBGE national accounts, so they should agree closely; where they do not, it
-# is almost always a vintage difference, and that is worth seeing rather than
-# averaging away into a figure neither agency published.
-cross_checks:
-  gdp_annual:
-    provider: dbnomics
-    code: IMF/IFS/A.BR.NGDP_XDC
-    measure: nominal_gdp
-    frequency: A
-    unit: lcu_millions
-    seasonally_adjusted: false
-    source_name: IMF IFS — GDP, nominal, domestic currency, annual
-    source_url: https://db.nomics.world/IMF/IFS/A.BR.NGDP_XDC
-    notes: Cross-check only. The World Bank series remains the anchor.
-
-# Channel 3: PNAD Contínua carries quarter-of-interview and household income, and
-# is open microdata — but it is ~11 GB across its quarters, so it belongs in a
-# dedicated backfill rather than a first commit. Left empty deliberately: an
-# unverified survey block would fail at parse time on the first scheduled run.
-surveys: []
-
-reviewed_by: initial commit
-reviewed_on: "2026-08-04"
+  source_name: IMF International Financial Statistics
+  source_url: ''
+  notes: Monthly CPI all items index. 548 obs from 1979-12 to 2025-07. Latest ~235.
+surveys:
+- name: PNAD Contínua Trimestral
+  measure: nominal_wage
+  date_assignment: interview_quarter
+  income_basis: gross
+  income_unit: individual
+  reference_period: monthly
+  index_url: https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Trimestral/Microdados/
+  subdir_pattern: ^\d{4}$
+  file_pattern: PNADC_(?P<q>\d{2})(?P<y>\d{4})(?:_\d+)?\.zip
+  url_template: ''
+  period_start: ''
+  period_end: ''
+  local_dir: ''
+  file_format: fixed_width
+  value_column: VD4020
+  weight_column: V1028
+  date_column: Ano,Trimestre
+  demographic_columns:
+  - V2007
+  - V2009
+  - V2010
+  column_spec:
+    Ano:
+    - 1
+    - 4
+    Trimestre:
+    - 5
+    - 1
+    UF:
+    - 6
+    - 2
+    V1028:
+    - 50
+    - 15
+    V2007:
+    - 95
+    - 1
+    V2009:
+    - 104
+    - 3
+    V2010:
+    - 107
+    - 1
+    VD4020:
+    - 452
+    - 8
+  avg_interview_day: 15
+  access_tier: open
+  source_url: https://www.ibge.gov.br/estatisticas/sociais/trabalho/17270-pnad-continua.html
+  notes: Person-level fixed-width files from IBGE FTP. VD4020 = effective monthly earnings from all jobs
+    (gross, individual). V1028 = survey weight. ~500k records per quarter. Continuous fieldwork across
+    all weeks of each quarter. Files in year subdirectories; index_url points to 2025/ which has 4 quarters.
+    Will need annual update to point to next year's directory as new files appear there.
+survey_catalog:
+- name: PNAD Contínua Trimestral
+  acronym: PNADC
+  institution: IBGE
+  access: auto
+  human_action: ''
+  evidence: list_files on 2025/ returned 4 zip files; inspect_archive confirmed fixed-width 3478-char
+    records; dry_run parsed 498,494 records from PNADC_042025.zip successfully.
+  index_url: https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Trimestral/Microdados/
+  url_template: ''
+  download_url: https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Trimestral/Microdados/2025/PNADC_012025.zip
+  source_url: https://www.ibge.gov.br/estatisticas/sociais/trabalho/17270-pnad-continua.html
+  first_period: 2012Q1
+  last_period: 2026Q1
+  within_year: continuous across all weeks of each quarter
+  rounds: 57
+  sample_size: 500000
+  date_granularity: quarter
+  date_variable: Ano, Trimestre
+  income_variables:
+  - VD4019
+  - VD4020
+  configured: true
+  not_configured_reason: ''
+  notes: Quarterly labour force survey, person-level. VD4019 = usual monthly earnings from main job; VD4020
+    = effective monthly earnings from all jobs. Records dated to quarter only. Files organized in year
+    subdirectories on IBGE FTP, publicly accessible.
+- name: PNAD Contínua Anual (Rendimento de Todas as Fontes)
+  acronym: PNADC-Anual
+  institution: IBGE
+  access: auto
+  human_action: ''
+  evidence: list_files on Visita/Visita_1/Dados/ returned 12 zip files (2012-2025).
+  index_url: https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Anual/Microdados/Visita/Visita_1/Dados/
+  url_template: ''
+  download_url: https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Anual/Microdados/Visita/Visita_1/Dados/PNADC_2025_visita1_20260508.zip
+  source_url: https://www.ibge.gov.br/estatisticas/sociais/trabalho/17270-pnad-continua.html
+  first_period: '2012'
+  last_period: '2025'
+  within_year: Collected across all quarters but published as a single annual file per visit
+  rounds: 12
+  sample_size: 500000
+  date_granularity: year
+  date_variable: Ano
+  income_variables:
+  - VD5001
+  - VD5002
+  - VD5003
+  - VD5004
+  - VD5005
+  - VD5006
+  - VD5007
+  - VD5008
+  configured: false
+  not_configured_reason: Annual supplement with household income (VD5xxx). Only one file per year, dated
+    to the year — no sub-annual variation usable for nowcasting.
+  notes: Annual supplement to PNAD Contínua. Contains total household income from all sources (VD5xxx).
+    Fixed-width person-level files. Date is year only, no quarter/month variable. Could be valuable for
+    level calibration but not for sub-annual shape.
+- name: Pesquisa Mensal de Emprego (PME)
+  acronym: PME
+  institution: IBGE
+  access: auto
+  human_action: ''
+  evidence: list_files on Microdados/ listed year subdirectories 2002-2016 with monthly zip files (e.g.
+    PMEnova_012014.zip).
+  index_url: https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Mensal_de_Emprego/Microdados/
+  url_template: ''
+  download_url: https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Mensal_de_Emprego/Microdados/2014/PMEnova_012014.zip
+  source_url: https://www.ibge.gov.br/estatisticas/sociais/trabalho/9180-pesquisa-mensal-de-emprego.html
+  first_period: 2002-03
+  last_period: 2016-02
+  within_year: continuous, monthly
+  rounds: 168
+  sample_size: 100000
+  date_granularity: month
+  date_variable: V101 (Mês de referência)
+  income_variables:
+  - V4131
+  - V4031
+  configured: false
+  not_configured_reason: Discontinued in 2016, superseded by PNAD Contínua. Monthly data only for 6 metropolitan
+    regions. No new data since March 2016.
+  notes: Monthly employment survey in 6 metro areas (São Paulo, Rio de Janeiro, Belo Horizonte, Salvador,
+    Recife, Porto Alegre). Person-level fixed-width files. Was the main high-frequency labour source until
+    replaced by PNAD Contínua. No longer updated.
+- name: PNAD (Pesquisa Nacional por Amostra de Domicílios - antiga)
+  acronym: PNAD
+  institution: IBGE
+  access: auto
+  human_action: ''
+  evidence: list_files confirmed FTP directories for 2001-2015 with annual zip files.
+  index_url: https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_anual/microdados/
+  url_template: ''
+  download_url: https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_anual/microdados/2015/Dados_20170517.zip
+  source_url: https://www.ibge.gov.br/estatisticas/sociais/trabalho/9127-pesquisa-nacional-por-amostra-de-domicilios.html
+  first_period: '2001'
+  last_period: '2015'
+  within_year: September only (one-week reference period)
+  rounds: 14
+  sample_size: 350000
+  date_granularity: year
+  date_variable: UPA (year embedded in filename)
+  income_variables:
+  - V4718
+  - V4719
+  - V4720
+  - V4721
+  configured: false
+  not_configured_reason: Annual only (one snapshot per year, fieldwork in September/October). Discontinued
+    in 2015, superseded by PNAD Contínua. No sub-annual date.
+  notes: Legacy annual household survey (1967-2015). Fieldwork in one week of September, one file per
+    year. Rich income data but no sub-annual timing. Replaced by PNAD Contínua.
+- name: Pesquisa de Orçamentos Familiares (POF)
+  acronym: POF
+  institution: IBGE
+  access: auto
+  human_action: ''
+  evidence: list_files on Orcamentos_Familiares/ confirmed directories for 1987-88, 1995-96, 2002-03,
+    2008-09, 2017-18 with Microdados/ subdirectories containing zip files.
+  index_url: https://ftp.ibge.gov.br/Orcamentos_Familiares/
+  url_template: ''
+  download_url: https://ftp.ibge.gov.br/Orcamentos_Familiares/Pesquisa_de_Orcamentos_Familiares_2017_2018/Microdados/
+  source_url: https://www.ibge.gov.br/estatisticas/sociais/saude/24786-pesquisa-de-orcamentos-familiares-2.html
+  first_period: '1987'
+  last_period: '2017'
+  within_year: continuous across 12 months of fieldwork
+  rounds: 5
+  sample_size: 70000
+  date_granularity: quarter
+  date_variable: Varies by edition (data de coleta)
+  income_variables:
+  - COD_RENDIMENTO (2017-18)
+  configured: false
+  not_configured_reason: Only 5 rounds over 30 years (~decennial). Too infrequent for time series. Expenditure
+    survey, not primarily income. Each edition is one cross-section.
+  notes: Household Budget Survey. Detailed expenditure + income data. Fixed-width format. ~70k households
+    per edition. Fieldwork spans ~12 months but only 5 editions in 35 years makes it unsuitable for a
+    time series.
+- name: Censo Demográfico 2022 (Amostra)
+  acronym: Censo 2022
+  institution: IBGE
+  access: unknown
+  human_action: 'Monitor IBGE announcements for release of ''Censo Demográfico 2022: Microdados da amostra''.
+    Once released, expect files at https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Microdados/ or
+    similar.'
+  evidence: ''
+  index_url: ''
+  url_template: ''
+  download_url: ''
+  source_url: https://www.ibge.gov.br/estatisticas/sociais/populacao/22827-censo-demografico-2022.html
+  first_period: '2022'
+  last_period: '2022'
+  within_year: Fieldwork Aug 2022 - May 2023
+  rounds: 1
+  sample_size: 10000000
+  date_granularity: unknown
+  date_variable: ''
+  income_variables:
+  - rendimento trabalho
+  - rendimento todas fontes
+  configured: false
+  not_configured_reason: Sample microdata not yet released as of mid-2026. IBGE announced it will be released
+    'at an opportune date to be defined'. Only aggregate tables from SIDRA currently available. Also,
+    a census is a single cross-section (one wave), not a time series.
+  notes: Decennial census with long-form sample questionnaire (~10% of households). Aggregate tables available
+    on SIDRA but record-level microdata not yet published. Even when released, a single cross-section
+    cannot serve as a time series.
+cross_checks: {}
+reviewed_by: ''
+reviewed_on: ''

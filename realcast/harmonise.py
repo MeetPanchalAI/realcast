@@ -79,7 +79,7 @@ def harmonise(
     if anchor.empty:
         raise ValueError("Stage 1 produced no daily series; nothing to harmonise")
 
-    indicators, rejected = _collect_indicators(stage1, stage2, anchor.index, as_of)
+    indicators, rejected, reach = _collect_indicators(stage1, stage2, anchor.index, as_of)
 
     provenance: dict = {
         "anchor_last": str(anchor.index[-1].date()),
@@ -128,7 +128,19 @@ def harmonise(
         "coefficients": {k: float(v) for k, v in fit.coefficients.items() if v != 0},
     }
 
-    series, source = _splice(anchor, kept, fit, as_of)
+    # Stop where the channels that actually survived screening stop speaking. An
+    # indicator forward-filled long past its last release contributes a constant,
+    # and every day of that is reported as `nowcast` while carrying no information.
+    used_channels = {c.split("__")[0] for c in screen.kept}
+    horizon = min(as_of, max(reach[c] for c in used_channels if c in reach))
+    if horizon < as_of:
+        provenance["horizon_capped_to"] = str(horizon.date())
+        provenance["horizon_capped_reason"] = (
+            "the last channel to survive screening was last observed well before the run "
+            "date; days past this would be a forward-filled constant reported as a nowcast"
+        )
+
+    series, source = _splice(anchor, kept, fit, horizon)
     provenance["nowcast_days"] = int((source == "nowcast").sum())
 
     return Nowcast(
@@ -141,24 +153,65 @@ def harmonise(
     )
 
 
+def _last_real_observation(series: pd.Series) -> pd.Timestamp:
+    """When this indicator was last actually observed, before any forward fill."""
+    s = series.dropna()
+    index = s.index.to_timestamp(how="end") if isinstance(s.index, pd.PeriodIndex) else s.index
+    return pd.DatetimeIndex(index).normalize().max()
+
+
+def _carry_grace(series: pd.Series) -> pd.Timedelta:
+    """How far past its last observation an indicator may still carry the series.
+
+    One publication interval, measured from the indicator's own history rather
+    than assumed: a quarterly survey may reasonably speak for the quarter that has
+    not been released yet, a monthly one for a month. Capped at a quarter, because
+    past that the forward fill is the only thing talking.
+    """
+    s = series.dropna()
+    index = s.index.to_timestamp(how="end") if isinstance(s.index, pd.PeriodIndex) else s.index
+    index = pd.DatetimeIndex(index).normalize().sort_values()
+    if len(index) < 2:
+        return pd.Timedelta(days=31)
+    spacing = pd.Series(index).diff().dropna().median()
+    return min(max(spacing, pd.Timedelta(days=7)), pd.Timedelta(days=92))
+
+
 def _collect_indicators(
     stage1: Stage1Result,
     stage2: Stage2Result,
     anchor_index: pd.DatetimeIndex,
     as_of: pd.Timestamp,
-) -> tuple[dict[str, pd.DataFrame], dict[str, str]]:
-    """Build the causal feature block for each channel that qualifies."""
+) -> tuple[dict[str, pd.DataFrame], dict[str, str], dict[str, pd.Timestamp]]:
+    """Build the causal feature block for each channel that qualifies.
+
+    Also returns, per indicator, the furthest date it can honestly speak to: its
+    last real observation plus one publication interval. `_to_daily` forward-fills
+    every indicator to the run date, so without this the ridge keeps predicting
+    long after the last observation — Argentina's EPH ended June 2025 and the
+    series ran to August 2026, 410 days in which the only input was a repeated
+    value. That stretch was labelled `nowcast` and was indistinguishable in the
+    output from a genuinely informed one.
+    """
     # The union of the anchor's dates and everything after it up to the run date:
     # the tail is exactly where the indicators have to do their work.
     span = pd.date_range(anchor_index[0], max(anchor_index[-1], as_of), freq="D")
 
+    anchor_end = anchor_index[-1]
     indicators: dict[str, pd.DataFrame] = {}
     rejected: dict[str, str] = {}
+    reach: dict[str, pd.Timestamp] = {}
 
     if stage1.wage_indicator is not None and not stage1.wage_indicator.empty:
         wage = _to_daily(stage1.wage_indicator, span).rename("wage")
-        if wage.notna().sum() >= 60:
+        stale = _staleness_reason(stage1.wage_indicator, anchor_end)
+        if stale:
+            rejected["wage"] = stale
+        elif wage.notna().sum() >= 60:
             indicators["wage"] = causal_features(wage)
+            reach["wage"] = _last_real_observation(stage1.wage_indicator) + _carry_grace(
+                stage1.wage_indicator
+            )
         else:
             rejected["wage"] = "fewer than 60 daily observations after alignment"
 
@@ -168,14 +221,56 @@ def _collect_indicators(
             rejected[f"survey:{result.name}"] = str(reason)
             continue
         assert result.bridged is not None
+        stale = _staleness_reason(result.bridged, anchor_end)
+        if stale:
+            rejected[f"survey:{result.name}"] = stale
+            continue
         name = f"survey_{_slug(result.name)}"
         daily = _to_daily(result.bridged, span).rename(name)
         if daily.notna().sum() < 30:
             rejected[f"survey:{result.name}"] = "fewer than 30 daily observations after alignment"
             continue
         indicators[name] = causal_features(daily)
+        reach[name] = _last_real_observation(result.bridged) + _carry_grace(result.bridged)
 
-    return indicators, rejected
+    return indicators, rejected, reach
+
+
+def _staleness_reason(indicator: pd.Series, anchor_end: pd.Timestamp) -> str:
+    """Why this indicator cannot extend the anchor, or "" if it can.
+
+    An indicator whose last real observation predates the anchor's end carries no
+    information the anchor does not already have. `_to_daily` forward-fills it to the
+    run date, so every causal feature over the tail is a constant — the ridge then
+    predicts a flat path, `_splice` labels it `nowcast`, and the result is the anchor's
+    last value with the join residual decaying off it. That passes the bridge gate (a
+    long history correlates with Stage 1 beautifully), passes directional screening,
+    and reports `indicators_used: 1`. Nothing in the output distinguishes it from a
+    real nowcast.
+
+    Which is the failure this pipeline refuses everywhere else: `discover` enumerates
+    rather than generates so a stale file list cannot masquerade as fresh data, and
+    `harmonise` says "Stage 1 only" out loud rather than implying coverage it lacks. A
+    survey three years behind the national accounts is the same lie at a later stage,
+    so it is rejected here instead of extrapolated.
+    """
+    observed = indicator.dropna()
+    if observed.empty:
+        return "no observations"
+    index = observed.index
+    last = (
+        index.to_timestamp(how="end")[-1]
+        if isinstance(index, pd.PeriodIndex)
+        else pd.DatetimeIndex(index)[-1]
+    ).normalize()
+    if last > anchor_end:
+        return ""
+    behind = (anchor_end - last).days
+    return (
+        f"last observation {last.date()} is {behind} day(s) before the Stage 1 anchor "
+        f"ends ({anchor_end.date()}), so it cannot extend the series — forward-filling "
+        f"it would report a flat extrapolation as a nowcast"
+    )
 
 
 def _to_daily(series: pd.Series, span: pd.DatetimeIndex) -> pd.Series:

@@ -47,6 +47,14 @@ class Deflator:
     monthly: pd.Series  # PeriodIndex[M], base period mean == 100
     base_period: str
     source_code: str
+    # "M" when the source is monthly; "Q" when it was interpolated up from
+    # quarterly. Part of the fingerprint, because two deflators built from the same
+    # code at different source frequencies are not the same price basis.
+    source_frequency: str = "M"
+
+    @property
+    def interpolated_from_quarterly(self) -> bool:
+        return self.source_frequency == "Q"
 
     @property
     def fingerprint(self) -> str:
@@ -54,6 +62,7 @@ class Deflator:
             [
                 self.source_code,
                 self.base_period,
+                self.source_frequency,
                 f"{len(self.monthly)}",
                 f"{self.monthly.index[0]}",
                 f"{self.monthly.index[-1]}",
@@ -63,21 +72,66 @@ class Deflator:
         return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
     @classmethod
-    def build(cls, cpi_monthly: pd.Series, base_period: str, source_code: str) -> Deflator:
-        s = cpi_monthly.dropna().astype(float).sort_index()
+    def build(
+        cls,
+        cpi: pd.Series,
+        base_period: str,
+        source_code: str,
+        *,
+        source_frequency: str = "M",
+    ) -> Deflator:
+        """Rebase a CPI, interpolating to monthly if the source is quarterly.
+
+        A quarterly source is a real limitation of some agencies (Australia's ABS
+        publishes quarterly and IFS carries nothing finer), not a shortcut. It is
+        interpolated within-quarter and the fact is recorded on the deflator, so
+        provenance can state that the within-quarter price path is an interpolation
+        rather than a measurement.
+        """
+        s = cpi.dropna().astype(float).sort_index()
         if s.empty:
             raise ValueError("CPI series is empty")
-        s.index = _to_period(s.index, "M")
-        s = s[~s.index.duplicated(keep="last")]
+
+        freq = source_frequency.upper()[0]
+        if freq == "Q":
+            quarterly = s.copy()
+            quarterly.index = _to_period(quarterly.index, "Q")
+            quarterly = quarterly[~quarterly.index.duplicated(keep="last")]
+            # Anchor each quarter at its middle month, then interpolate between
+            # anchors — the same mid-period convention used everywhere else.
+            anchors = pd.Series(
+                quarterly.to_numpy(),
+                index=pd.PeriodIndex(
+                    [p.asfreq("M", how="start") + 1 for p in quarterly.index], freq="M"
+                ),
+            )
+            full = pd.period_range(
+                quarterly.index[0].asfreq("M", how="start"),
+                quarterly.index[-1].asfreq("M", how="end"),
+                freq="M",
+            )
+            s = anchors.reindex(anchors.index.union(full)).astype(float)
+            s = s.interpolate(method="linear", limit_direction="both").reindex(full)
+        else:
+            s.index = _to_period(s.index, "M")
+            s = s[~s.index.duplicated(keep="last")]
 
         window = s[s.index.astype(str).str.startswith(base_period)]
         if window.empty:
+            covered_years = sorted({p.year for p in s.index})
             raise ValueError(
                 f"CPI has no observations in base period {base_period!r} "
-                f"(covers {s.index[0]}..{s.index[-1]}); cannot rebase"
+                f"(covers {s.index[0]}..{s.index[-1]}); cannot rebase. Set "
+                f"cpi_base_period in this country's config to a covered year, "
+                f"e.g. {covered_years[1] if len(covered_years) > 1 else covered_years[0]}."
             )
         rebased = s / window.mean() * 100.0
-        return cls(monthly=rebased.rename("cpi"), base_period=base_period, source_code=source_code)
+        return cls(
+            monthly=rebased.rename("cpi"),
+            base_period=base_period,
+            source_code=source_code,
+            source_frequency=freq,
+        )
 
     # -- period averages: for deflating flows -------------------------------
 

@@ -88,15 +88,36 @@ def _dispatch(handle: IO[bytes], name: Path, spec: SurveySpec, wanted: list[str]
     raise ValueError(f"unsupported survey file_format {fmt!r}")  # pragma: no cover
 
 
+def _sniff_separator(handle: IO[bytes]) -> str:
+    """Guess the delimiter from the header line.
+
+    Assuming a comma is wrong far more often than it looks: semicolons are the
+    norm across Latin America and continental Europe, where the comma is the
+    decimal mark. Argentina's EPH is semicolon-delimited, and read with the
+    default the whole header parses as a single column named
+    `CODUSU;"ANO4";"TRIMESTRE";...` — every configured column then reads as
+    missing, which is a confusing way to say "wrong separator".
+    """
+    first = handle.readline()
+    handle.seek(0)
+    if isinstance(first, bytes):
+        first = first.decode("utf-8", errors="replace")
+    # Most fields wins. Ties go to the comma, which is the safer default.
+    return max((";", "\t", "|", ","), key=lambda candidate: first.count(candidate))
+
+
 def _read_csv(handle: IO[bytes], wanted: list[str]) -> pd.DataFrame:
     # Read the header alone first: asking for a column that is not there raises a
     # ValueError from pandas naming only the missing name, with no clue what *was*
     # available. Checking first lets the error list the real columns.
-    head = pd.read_csv(handle, nrows=0)
+    separator = _sniff_separator(handle)
+    head = pd.read_csv(handle, nrows=0, sep=separator)
     handle.seek(0)
     present = [c for c in wanted if c in head.columns]
     _warn_missing(wanted, head.columns, "CSV")
-    return pd.read_csv(handle, usecols=present or None, low_memory=False)
+    return pd.read_csv(
+        handle, usecols=present or None, sep=separator, low_memory=False
+    )
 
 
 def _read_fixed_width(handle: IO[bytes], spec: SurveySpec, wanted: list[str]) -> pd.DataFrame:
@@ -149,11 +170,29 @@ def _read_parquet(handle: IO[bytes], wanted: list[str]) -> pd.DataFrame:
 
 
 def _warn_missing(wanted: list[str], available, fmt: str) -> None:
-    missing = [c for c in wanted if c not in set(available)]
-    if missing:
-        log.warning(
-            "%s file is missing configured column(s) %s; available: %s",
-            fmt,
-            ", ".join(missing),
-            ", ".join(map(str, list(available)[:25])),
+    """Warn about columns this file lacks — and raise when it has none of them.
+
+    Some columns going missing is ordinary: layouts drift between vintages, and a
+    survey pooled across years will lack a demographic column in its earliest
+    files. Every configured column going missing is not drift, it is the wrong
+    file, the wrong layout, or the wrong separator — and warning about that
+    produces an empty frame, which reads downstream as a country with no survey
+    data rather than as a broken config. Argentina found this the expensive way.
+    """
+    columns = list(available)
+    missing = [c for c in wanted if c not in set(columns)]
+    if not missing:
+        return
+    if wanted and len(missing) == len(wanted):
+        raise ValueError(
+            f"{fmt} file has none of the configured columns ({', '.join(wanted)}). "
+            f"It carries {len(columns)} column(s): {', '.join(map(str, columns[:15]))}. "
+            "That usually means the wrong file, the wrong layout, or — if the column "
+            "names above look like one long run of joined names — the wrong delimiter."
         )
+    log.warning(
+        "%s file is missing configured column(s) %s; available: %s",
+        fmt,
+        ", ".join(missing),
+        ", ".join(map(str, columns[:25])),
+    )

@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from realcast import catalog as survey_catalog
 from realcast import harmonise as harmoniser
 from realcast import panel as panel_schema
 from realcast import stage1 as stage1_builder
@@ -104,7 +105,7 @@ def run_country(
         }
 
         if write:
-            _write_country(config.iso3, nowcast, s1, s2, provenance)
+            _write_country(config, nowcast, s1, s2, provenance)
 
         return CountryRun(iso3=config.iso3, ok=True, nowcast=nowcast, provenance=provenance)
 
@@ -120,12 +121,13 @@ def run_country(
 
 
 def _write_country(
-    iso3: str,
+    config: CountryConfig,
     nowcast: harmoniser.Nowcast,
     s1: stage1_builder.Stage1Result,
     s2: stage2_builder.Stage2Result,
     provenance: dict,
 ) -> None:
+    iso3 = config.iso3
     out = settings().output_dir / iso3
     out.mkdir(parents=True, exist_ok=True)
 
@@ -138,6 +140,54 @@ def _write_country(
         if not result.diagnostics.empty:
             result.diagnostics.to_csv(out / f"survey_{iso3}_{_slug(result.name)}.csv", index_label="date")
     store.write_json(out / f"provenance_{iso3}.json", provenance)
+
+    # What surveys this country has and which need a person. Written for every
+    # country, including those with nothing configured — that is exactly the case
+    # a reader needs, and an absent file would read as "no surveys exist".
+    (out / f"surveys_{iso3}.md").write_text(
+        survey_catalog.render_country(config), encoding="utf-8"
+    )
+
+    _write_charts(config, nowcast, s1, s2, out)
+
+
+def _write_charts(
+    config: CountryConfig,
+    nowcast: harmoniser.Nowcast,
+    s1: stage1_builder.Stage1Result,
+    s2: stage2_builder.Stage2Result,
+    out: Path,
+) -> None:
+    """Render the two per-country charts.
+
+    Isolated and non-fatal: a chart is a reading aid, and a country whose numbers
+    built correctly must not be reported as failed because a renderer tripped. The
+    failure is logged rather than swallowed silently.
+    """
+    from realcast import charts
+
+    # Each usable survey, bridged onto the Stage 1 level so the lines are directly
+    # comparable. `bridged` is the post-bridge series; the raw one is on a different
+    # level and drawing it would invite exactly the wrong comparison.
+    channels = {
+        result.name: result.bridged
+        for result in s2.surveys
+        if result.usable and result.bridged is not None and not result.bridged.empty
+    }
+    try:
+        charts.stage1_chart(
+            s1.monthly, s1.annual_anchor,
+            iso3=config.iso3, name=config.name, currency=config.currency,
+            path=out / f"chart_stage1_{config.iso3}.png",
+        )
+        charts.nowcast_chart(
+            nowcast.series, nowcast.source, s1.monthly,
+            channels=channels,
+            iso3=config.iso3, name=config.name, currency=config.currency,
+            path=out / f"chart_nowcast_{config.iso3}.png",
+        )
+    except Exception as exc:  # noqa: BLE001
+        log.warning("[%s] charts not rendered: %s: %s", config.iso3, type(exc).__name__, exc)
 
 
 def run_fleet(
@@ -297,6 +347,9 @@ def run_fleet(
         },
     }
 
+    manifest["surveys"] = _write_fleet_survey_artefacts(out)
+    _write_fleet_charts(manifest, out)
+
     store.write_json(out / "MANIFEST.json", manifest)
 
     if settings().s3_output:
@@ -305,6 +358,87 @@ def run_fleet(
         store.sync_up(settings().cache_dir, f"{settings().s3_state.rstrip('/')}/cache")
 
     return panel, manifest
+
+
+def _write_fleet_survey_artefacts(out: Path) -> dict:
+    """Fleet-wide survey coverage, and the queue of work only a person can do.
+
+    Two files, because they serve different readers. `surveys_fleet.md` answers
+    "how much of the fleet can we reach unattended?"; `surveys_needs_human.md` is
+    a worklist — every blocked survey across every country, with the steps, sorted
+    so the cheapest wins come first.
+
+    Countries with no catalog are counted separately from countries with no
+    surveys. Collapsing those two is how thirty empty configs came to mean nothing
+    at all.
+    """
+    from realcast.schemas import SurveyAccess
+
+    configs: list[CountryConfig] = []
+    for economy in ECONOMIES:
+        path = COUNTRY_CONFIG_DIR / f"{economy.iso3.lower()}.yaml"
+        if path.exists():
+            try:
+                configs.append(CountryConfig.load(path))
+            except Exception as exc:  # noqa: BLE001
+                log.warning("survey catalog: could not read %s: %s", path.name, exc)
+
+    (out / "surveys_fleet.md").write_text(survey_catalog.render_fleet(configs), encoding="utf-8")
+
+    blocked: list[tuple[str, str, object]] = []
+    for config in configs:
+        for record in config.survey_catalog:
+            if record.needs_human:
+                blocked.append((config.name, config.iso3, record))
+    # Unestablished routes first: they are the cheapest to resolve and some are
+    # not blocked at all, merely unprobed.
+    blocked.sort(key=lambda t: (t[2].access is not SurveyAccess.UNKNOWN, t[0], t[2].name))
+
+    lines = [
+        "# Surveys needing human action",
+        "",
+        f"{len(blocked)} survey(s) across {len({b[1] for b in blocked})} country(ies) cannot be "
+        "downloaded unattended.",
+        "",
+        "Unestablished routes are listed first — nobody has proved how to reach those, and "
+        "some will turn out to need no human at all once probed.",
+        "",
+        "| Country | Survey | Blocker | Rounds | Date | What a human must do |",
+        "|---|---|---|---|---|---|",
+    ]
+    for country, iso3, record in blocked:
+        action = " ".join((record.human_action or "_not recorded_").split())
+        lines.append(
+            f"| {country} ({iso3}) | {record.name} | {record.access} | {record.rounds or '—'} "
+            f"| {record.date_granularity} | {action} |"
+        )
+    lines.append("")
+    (out / "surveys_needs_human.md").write_text("\n".join(lines), encoding="utf-8")
+
+    catalogued = [c for c in configs if c.survey_catalog]
+    return {
+        "countries_with_a_catalog": len(catalogued),
+        "countries_not_yet_scanned": len(configs) - len(catalogued),
+        "surveys_found": sum(len(c.survey_catalog) for c in configs),
+        "auto_downloadable": sum(
+            1 for c in configs for r in c.survey_catalog if not r.needs_human
+        ),
+        "needs_human": len(blocked),
+        "wired_as_channels": sum(len(c.surveys) for c in configs),
+    }
+
+
+def _write_fleet_charts(manifest: dict, out: Path) -> None:
+    """Fleet coverage chart. Non-fatal, like the per-country ones."""
+    from realcast import charts
+
+    rows = [
+        {"iso3": iso3, **info} for iso3, info in manifest.get("per_country", {}).items()
+    ]
+    try:
+        charts.fleet_coverage_chart(rows, path=out / "chart_fleet_coverage.png")
+    except Exception as exc:  # noqa: BLE001
+        log.warning("fleet coverage chart not rendered: %s: %s", type(exc).__name__, exc)
 
 
 def _read_country_artefacts(iso3: str) -> pd.DataFrame | None:

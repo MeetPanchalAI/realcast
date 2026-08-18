@@ -32,6 +32,17 @@ class Settings(BaseModel):
     http_timeout: int = 60
     user_agent: str = "realcast/0.1 (research nowcast; contact via repo)"
 
+    # How many *uncached* survey periods one country may pull in a single run.
+    # Without a bound, a cold backfill blocks the fleet: Brazil's PNADC is 57
+    # archives and IBGE served them at ~20 minutes each, which is eleven hours
+    # during which thirty other countries wait for a survey they do not need.
+    #
+    # Cached periods never count against this, so the cap costs nothing once a
+    # country is warm — it only spreads the first fill across runs. Newest
+    # periods are taken first because those are the ones a nowcast needs; history
+    # arrives on later runs and only sharpens the bridge fit.
+    survey_max_new_periods: int = 16
+
     # The base period every CPI in the run is rebased to. Fixing it here — not
     # per country — is what makes the "same CPI, same base" guard checkable.
     cpi_base_period: str = "2015"
@@ -53,6 +64,7 @@ class Settings(BaseModel):
             s3_output=os.getenv("REALCAST_S3_OUTPUT") or None,
             http_delay=float(os.getenv("REALCAST_HTTP_DELAY", "0.5")),
             http_timeout=int(os.getenv("REALCAST_HTTP_TIMEOUT", "60")),
+            survey_max_new_periods=int(os.getenv("REALCAST_SURVEY_MAX_NEW_PERIODS", "16")),
             cpi_base_period=os.getenv("REALCAST_CPI_BASE", "2015"),
             anthropic_model=os.getenv("REALCAST_MODEL", "claude-opus-5"),
         )

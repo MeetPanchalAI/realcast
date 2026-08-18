@@ -81,14 +81,18 @@ def build(
     provenance: dict = {"iso3": config.iso3, "as_of": str(as_of.date()), "channels": {}}
 
     # -- fetch -------------------------------------------------------------
-    gdp_q, gdp_q_meta = load_series(config.gdp_quarterly, config.iso3, refresh=refresh)
     gdp_a, gdp_a_meta = load_series(config.gdp_annual, config.iso3, refresh=refresh)
     pop_a, pop_meta = load_series(config.population, config.iso3, refresh=refresh)
     cpi_m, cpi_meta = load_series(config.cpi, config.iso3, refresh=refresh)
 
-    # A producer-deflated series would bring the GDP deflator's basket with it,
-    # and no downstream step could tell that from a CPI-deflated one.
-    assert_not_producer_real(gdp_q_meta.get("name", ""), config.gdp_quarterly.notes)
+    gdp_q: pd.Series | None = None
+    gdp_q_meta: dict = {"status": "not published at quarterly frequency"}
+    if config.gdp_quarterly is not None:
+        gdp_q, gdp_q_meta = load_series(config.gdp_quarterly, config.iso3, refresh=refresh)
+        # A producer-deflated series would bring the GDP deflator's basket with it,
+        # and no downstream step could tell that from a CPI-deflated one.
+        assert_not_producer_real(gdp_q_meta.get("name", ""), config.gdp_quarterly.notes)
+
     assert_not_producer_real(gdp_a_meta.get("name", ""), config.gdp_annual.notes)
     sanity_check_level(gdp_a, config.gdp_annual, f"{config.iso3} annual GDP")
 
@@ -102,12 +106,14 @@ def build(
 
     # -- plausibility validation on every raw series -----------------------
     validation = Report()
-    for label, series, spec in (
-        ("quarterly_gdp", gdp_q, config.gdp_quarterly),
+    channels = [
         ("annual_gdp", gdp_a, config.gdp_annual),
         ("population", pop_a, config.population),
         ("cpi", cpi_m, config.cpi),
-    ):
+    ]
+    if gdp_q is not None and config.gdp_quarterly is not None:
+        channels.insert(0, ("quarterly_gdp", gdp_q, config.gdp_quarterly))
+    for label, series, spec in channels:
         validation.findings.extend(
             validate_series(
                 series, name=f"{config.iso3}/{label}", freq=str(spec.frequency)
@@ -133,16 +139,33 @@ def build(
         )
 
     # -- the shared price basis -------------------------------------------
-    deflator = Deflator.build(cpi_m, settings().cpi_base_period, config.cpi.code)
+    base_period = config.cpi_base_period or settings().cpi_base_period
+    deflator = Deflator.build(
+        cpi_m,
+        base_period,
+        config.cpi.code,
+        source_frequency=str(config.cpi.frequency),
+    )
     basis = PriceBasis.of(deflator, config.currency)
-    provenance["price_basis"] = basis.to_dict()
+    provenance["price_basis"] = basis.to_dict() | {
+        "base_period_source": "country override" if config.cpi_base_period else "fleet default",
+        "cpi_source_frequency": deflator.source_frequency,
+        "cpi_interpolated_from_quarterly": deflator.interpolated_from_quarterly,
+    }
+    if deflator.interpolated_from_quarterly:
+        log.info(
+            "%s: CPI is published quarterly; within-quarter price path is interpolated",
+            config.iso3,
+        )
 
-    # -- quarterly indicator ----------------------------------------------
-    quarterly = _real_per_capita(gdp_q, pop_a, deflator, freq="Q")
-    quarterly_annualised = (quarterly * 4).rename("real_gdp_pc_q")
-    provenance["seasonal_strength_quarterly"] = seasonal_strength(quarterly_annualised)
-    indicator = deseasonalise(quarterly_annualised).dropna()
-    assert_positive(indicator, context=f"{config.iso3} quarterly real GDP/cap")
+    # -- quarterly indicator (absent for annual-only countries) ------------
+    indicator: pd.Series | None = None
+    if gdp_q is not None:
+        quarterly = _real_per_capita(gdp_q, pop_a, deflator, freq="Q")
+        quarterly_annualised = (quarterly * 4).rename("real_gdp_pc_q")
+        provenance["seasonal_strength_quarterly"] = seasonal_strength(quarterly_annualised)
+        indicator = deseasonalise(quarterly_annualised).dropna()
+        assert_positive(indicator, context=f"{config.iso3} quarterly real GDP/cap")
 
     # -- annual anchor -----------------------------------------------------
     anchor = _real_per_capita(gdp_a, pop_a, deflator, freq="Y").rename("anchor")
@@ -164,21 +187,52 @@ def build(
         ),
     }
 
-    # -- benchmark quarterly to annual ------------------------------------
-    quarterly_dates = indicator.index.to_timestamp(how="end").normalize()
-    quarterly_on_dates = pd.Series(indicator.to_numpy(), index=quarterly_dates, name="indicator")
-    benchmarked_q = denton(
-        quarterly_on_dates, anchor, high_freq="Q", aggregation="average", order=1
-    )
-    errors = assert_benchmarked(
-        benchmarked_q,
-        anchor,
-        high_freq="Q",
-        aggregation="average",
-        context=f"{config.iso3} Denton quarterly→annual",
-    )
-    provenance["denton_worst_relative_error"] = float(errors.abs().max()) if len(errors) else 0.0
-    provenance["denton_benchmarks_applied"] = int(len(errors))
+    # -- reconcile to the annual anchor -----------------------------------
+    if indicator is not None:
+        # Denton: keep the quarterly indicator's within-year shape while forcing it
+        # onto every annual benchmark.
+        quarterly_dates = indicator.index.to_timestamp(how="end").normalize()
+        quarterly_on_dates = pd.Series(
+            indicator.to_numpy(), index=quarterly_dates, name="indicator"
+        )
+        benchmarked_q = denton(
+            quarterly_on_dates, anchor, high_freq="Q", aggregation="average", order=1
+        )
+        errors = assert_benchmarked(
+            benchmarked_q,
+            anchor,
+            high_freq="Q",
+            aggregation="average",
+            context=f"{config.iso3} Denton quarterly→annual",
+        )
+        provenance["within_year_shape"] = "from quarterly GDP (Denton benchmarked)"
+        provenance["denton_worst_relative_error"] = (
+            float(errors.abs().max()) if len(errors) else 0.0
+        )
+        provenance["denton_benchmarks_applied"] = int(len(errors))
+    else:
+        # No quarterly source. BFL alone gives the smoothest path consistent with the
+        # annual benchmarks — which is what it is for. The honest statement is that
+        # there is no within-year shape here, only a smooth interpolation of the
+        # annual path, and provenance says exactly that rather than implying the
+        # sub-annual movement was measured.
+        quarterly_index = pd.period_range(
+            anchor.index[0].start_time, anchor.index[-1].end_time, freq="Q"
+        ).to_timestamp(how="end").normalize()
+        benchmarked_q = boot_feibes_lisman(
+            anchor, quarterly_index, high_freq="Q", aggregation="average"
+        )
+        assert_benchmarked(
+            benchmarked_q,
+            anchor,
+            high_freq="Q",
+            aggregation="average",
+            context=f"{config.iso3} BFL annual→quarterly",
+        )
+        provenance["within_year_shape"] = (
+            "NONE — no quarterly GDP is published for this country. The sub-annual path "
+            "is a smooth interpolation of the annual anchor, not measured movement."
+        )
 
     # -- step down to monthly, then daily ---------------------------------
     quarterly_periods = pd.Series(
@@ -232,7 +286,8 @@ def build(
     # -- cross-check any channel with a second configured source ----------
     provenance["cross_checks"] = _run_cross_checks(
         config,
-        {"gdp_quarterly": gdp_q, "gdp_annual": gdp_a, "population": pop_a, "cpi": cpi_m},
+        {k: v for k, v in {"gdp_quarterly": gdp_q, "gdp_annual": gdp_a,
+         "population": pop_a, "cpi": cpi_m}.items() if v is not None},
         refresh=refresh,
     )
 
@@ -301,24 +356,53 @@ def _run_cross_checks(
     return results
 
 
-def trim_to_cpi_coverage(nominal: pd.Series, deflator: Deflator, *, freq: str) -> pd.Series:
-    """Restrict a series to the span the CPI actually covers.
+def trim_to_usable_coverage(
+    nominal: pd.Series,
+    deflator: Deflator,
+    annual_population: pd.Series,
+    *,
+    freq: str,
+) -> pd.Series:
+    """Restrict a series to the span **every** required input covers.
 
-    A national accounts series often starts decades before its country's monthly
-    CPI does. Those leading years are simply outside the usable history — there is
-    no price index to put them on the shared basis, so they are dropped.
+    The usable history is the *intersection*, not the CPI's span alone. A national
+    accounts series routinely starts decades before one of its denominators: US
+    quarterly GDP runs from 1947 and its CPI from 1955, but World Bank population
+    only from 1960. Trimming to the CPI alone leaves five years that have a price
+    index and no population, and the per-capita step then has nothing to divide by.
 
-    An *interior* gap is a different thing entirely and is left to
-    `Deflator.deflate_flow` to reject: it means the CPI itself is broken, and
-    silently bridging across it would invent price history.
+    Getting this wrong is not subtle — `interpolate_population` refuses to
+    extrapolate backwards, so it raises. That is the correct behaviour and the
+    reason this is a trim rather than a fill: those years are genuinely outside the
+    usable history, and inventing population for them would put a plausible number
+    on a period nobody measured.
+
+    An *interior* gap is a different matter and is left to `Deflator.deflate_flow`
+    to reject: it means a source is broken, and bridging across it would invent
+    price history rather than merely shorten the sample.
     """
-    covered = deflator.period_average(freq)
     periods = (
         nominal.index.asfreq(freq)
         if isinstance(nominal.index, pd.PeriodIndex)
         else pd.DatetimeIndex(nominal.index).to_period(freq)
     )
-    inside = (periods >= covered.index.min()) & (periods <= covered.index.max())
+
+    cpi_covered = deflator.period_average(freq)
+    start, end = cpi_covered.index.min(), cpi_covered.index.max()
+
+    population = annual_population.dropna()
+    if not population.empty:
+        # Population is annual; its first covered period at `freq` is the start of
+        # its first year, since within a covered year interpolation is well defined.
+        pop_index = (
+            population.index
+            if isinstance(population.index, pd.PeriodIndex)
+            else pd.DatetimeIndex(population.index).to_period("Y")
+        )
+        pop_start = pop_index.min().start_time.to_period(freq)
+        start = max(start, pop_start)
+
+    inside = (periods >= start) & (periods <= end)
     return nominal[inside]
 
 
@@ -330,11 +414,14 @@ def _real_per_capita(
     freq: str,
 ) -> pd.Series:
     """nominal LCU → ÷ population → ÷ CPI. In that order, at frequency `freq`."""
-    trimmed = trim_to_cpi_coverage(nominal, deflator, freq=freq)
+    trimmed = trim_to_usable_coverage(nominal, deflator, annual_population, freq=freq)
     if trimmed.empty:
+        population = annual_population.dropna()
         raise ValueError(
-            f"no period of the nominal series falls inside the CPI's coverage "
-            f"({deflator.monthly.index[0]}..{deflator.monthly.index[-1]})"
+            f"no period of the nominal series falls inside the span covered by both the "
+            f"CPI ({deflator.monthly.index[0]}..{deflator.monthly.index[-1]}) and "
+            f"population ({population.index[0] if len(population) else 'empty'}.."
+            f"{population.index[-1] if len(population) else 'empty'})"
         )
     population = interpolate_population(annual_population, trimmed.index)
     per_capita = (trimmed.astype(float) / population).rename("nominal_gdp_pc")
